@@ -1,7 +1,7 @@
 {
-	"name": "@flowcatalyst/sdk",
+	"name": "@logres/sdk",
 	"version": "0.36.0",
-	"description": "TypeScript/JavaScript SDK for FlowCatalyst platform",
+	"description": "TypeScript/JavaScript SDK for Logres platform",
 	"keywords": [
 		"event-driven",
 		"flowcatalyst",
@@ -12,7 +12,7 @@
 	"license": "Apache-2.0",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/flowcatalyst/typescript-sdk.git",
+		"url": "git+https://github.com/logres-io/typescript-sdk.git",
 		"directory": "clients/typescript-sdk"
 	},
 	"files": [

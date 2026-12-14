@@ -30,6 +30,33 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+export const LOGRES_SIGNATURE_HEADER = "x-logres-signature";
+export const LOGRES_TIMESTAMP_HEADER = "x-logres-timestamp";
+export const LEGACY_SIGNATURE_HEADER = "x-flowcatalyst-signature";
+export const LEGACY_TIMESTAMP_HEADER = "x-flowcatalyst-timestamp";
+
+/**
+ * Extract webhook signature and timestamp from a header record, preferring
+ * `X-Logres-*` and falling back to legacy `X-FlowCatalyst-*`.
+ */
+export function extractWebhookHeaders(
+	headers: Record<string, string | string[] | undefined>,
+): { signature: string | string[] | undefined; timestamp: string | string[] | undefined } {
+	const get = (name: string): string | string[] | undefined => {
+		const direct = headers[name];
+		if (direct !== undefined) return direct;
+		const lower = name.toLowerCase();
+		for (const [k, v] of Object.entries(headers)) {
+			if (k.toLowerCase() === lower) return v;
+		}
+		return undefined;
+	};
+	return {
+		signature: get(LOGRES_SIGNATURE_HEADER) ?? get(LEGACY_SIGNATURE_HEADER),
+		timestamp: get(LOGRES_TIMESTAMP_HEADER) ?? get(LEGACY_TIMESTAMP_HEADER),
+	};
+}
+
 export type WebhookSignatureErrorCode =
 	| "missing_secret"
 	| "missing_signature"
