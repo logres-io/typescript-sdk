@@ -5397,6 +5397,40 @@
         ],
         "type": "object"
       },
+      "DisableFieldSharedWorkersResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DisableFieldSharedWorkersResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "appCode": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "revokedSessions": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clientId",
+          "applicationId",
+          "appCode",
+          "revokedSessions"
+        ],
+        "type": "object"
+      },
       "Dispatch": {
         "additionalProperties": false,
         "properties": {
@@ -6225,6 +6259,37 @@
         ],
         "type": "object"
       },
+      "EnableFieldSharedWorkersRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/EnableFieldSharedWorkersRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "acknowledged": {
+            "description": "Must be true: confirms acknowledgement that shared accounts remove individual accountability, must be recorded in the Decision Register, and are audited",
+            "type": "boolean"
+          },
+          "decisionRef": {
+            "description": "Required Decision Register reference documenting approval for this exception",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Optional notes or context for the audit trail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decisionRef",
+          "acknowledged"
+        ],
+        "type": "object"
+      },
       "EnableRequest": {
         "additionalProperties": true,
         "properties": {
@@ -6307,6 +6372,10 @@
             "description": "Only without workerCode: the caller's key for this creation, unique within the client (at most 100 characters). Repeating the request with the same key answers the worker the first one made (200, created false) instead of making another. Without a key a creation without a code is not safe to repeat",
             "maxLength": 100,
             "type": "string"
+          },
+          "isShared": {
+            "description": "New worker only: a shared (non-individual) device account; requires shared accounts enabled for every listed application",
+            "type": "boolean"
           },
           "isTest": {
             "description": "New worker only: a test identity",
@@ -7564,6 +7633,79 @@
         ],
         "type": "object"
       },
+      "FieldSharedWorkerAppResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/FieldSharedWorkerAppResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "appCode": {
+            "type": "string"
+          },
+          "appName": {
+            "type": "string"
+          },
+          "applicationId": {
+            "type": "string"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "decisionRef": {
+            "type": "string"
+          },
+          "enabledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabledBy": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "applicationId",
+          "appCode",
+          "appName",
+          "decisionRef",
+          "enabledBy",
+          "enabledAt"
+        ],
+        "type": "object"
+      },
+      "FieldSharedWorkerAppsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/FieldSharedWorkerAppsResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/FieldSharedWorkerAppResponse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "applications"
+        ],
+        "type": "object"
+      },
       "FieldSignInCodeResponse": {
         "additionalProperties": false,
         "properties": {
@@ -7678,6 +7820,9 @@
           },
           "linkedPrincipalId": {
             "type": "string"
+          },
+          "shared": {
+            "type": "boolean"
           },
           "sub": {
             "type": "string"
@@ -8087,6 +8232,9 @@
           "id": {
             "type": "string"
           },
+          "isShared": {
+            "type": "boolean"
+          },
           "isTest": {
             "type": "boolean"
           },
@@ -8141,6 +8289,7 @@
           "pinChangeRequired",
           "canImpersonate",
           "isTest",
+          "isShared",
           "linkedPrincipal",
           "badge",
           "photo",
@@ -13590,6 +13739,9 @@
           "name": {
             "type": "string"
           },
+          "passwordChangeRequired": {
+            "type": "boolean"
+          },
           "roles": {
             "items": {
               "type": "string"
@@ -15248,7 +15400,7 @@
             "type": "string"
           },
           "messageGroup": {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "type": "string"
           },
           "since": {
@@ -15424,7 +15576,7 @@
             "type": "integer"
           },
           "messageGroup": {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "type": "string"
           },
           "redriveCompleted": {
@@ -15722,6 +15874,9 @@
           },
           "newPassword": {
             "type": "string"
+          },
+          "requirePasswordChange": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -27994,12 +28149,12 @@
             }
           },
           {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Exact message group",
+              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
               "type": "string"
             }
           },
@@ -28440,12 +28595,12 @@
             }
           },
           {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Exact message group",
+              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
               "type": "string"
             }
           },
@@ -28745,12 +28900,12 @@
             }
           },
           {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Exact message group",
+              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
               "type": "string"
             }
           },
@@ -30644,6 +30799,16 @@
             }
           },
           {
+            "description": "Message group, exact; a trailing * makes it a prefix",
+            "explode": false,
+            "in": "query",
+            "name": "messageGroup",
+            "schema": {
+              "description": "Message group, exact; a trailing * makes it a prefix",
+              "type": "string"
+            }
+          },
+          {
             "description": "RFC3339 timestamp",
             "explode": false,
             "in": "query",
@@ -30938,6 +31103,16 @@
             }
           },
           {
+            "description": "Message group, exact; a trailing * makes it a prefix",
+            "explode": false,
+            "in": "query",
+            "name": "messageGroup",
+            "schema": {
+              "description": "Message group, exact; a trailing * makes it a prefix",
+              "type": "string"
+            }
+          },
+          {
             "description": "RFC3339 timestamp",
             "explode": false,
             "in": "query",
@@ -31117,6 +31292,16 @@
             "in": "query",
             "name": "correlationId",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Message group, exact; a trailing * makes it a prefix",
+            "explode": false,
+            "in": "query",
+            "name": "messageGroup",
+            "schema": {
+              "description": "Message group, exact; a trailing * makes it a prefix",
               "type": "string"
             }
           },
@@ -31972,6 +32157,120 @@
         ]
       }
     },
+    "/api/field-policies/{clientId}/applications/{appCode}/shared-workers": {
+      "delete": {
+        "operationId": "disableFieldSharedWorkers",
+        "parameters": [
+          {
+            "description": "A clt_ id or the client's identifier",
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "description": "A clt_ id or the client's identifier",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The application's code",
+            "in": "path",
+            "name": "appCode",
+            "required": true,
+            "schema": {
+              "description": "The application's code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisableFieldSharedWorkersResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Disable shared field worker accounts for one application of a client and revoke their active sessions (platform administrators only)",
+        "tags": [
+          "field-policies"
+        ]
+      },
+      "put": {
+        "operationId": "enableFieldSharedWorkers",
+        "parameters": [
+          {
+            "description": "A clt_ id or the client's identifier",
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "description": "A clt_ id or the client's identifier",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The application's code",
+            "in": "path",
+            "name": "appCode",
+            "required": true,
+            "schema": {
+              "description": "The application's code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnableFieldSharedWorkersRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSharedWorkerAppResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Enable shared (non-individual) field worker accounts for one application of a client (platform administrators only; requires Decision Register reference and acknowledgement)",
+        "tags": [
+          "field-policies"
+        ]
+      }
+    },
     "/api/field-policies/{clientId}/locks": {
       "put": {
         "operationId": "putFieldPolicyLocks",
@@ -32064,6 +32363,49 @@
           }
         },
         "summary": "Delete every field-worker photo of a client",
+        "tags": [
+          "field-policies"
+        ]
+      }
+    },
+    "/api/field-policies/{clientId}/shared-workers": {
+      "get": {
+        "operationId": "listFieldSharedWorkerApps",
+        "parameters": [
+          {
+            "description": "A clt_ id or the client's identifier",
+            "in": "path",
+            "name": "clientId",
+            "required": true,
+            "schema": {
+              "description": "A clt_ id or the client's identifier",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldSharedWorkerAppsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List applications where shared field worker accounts are enabled for a client",
         "tags": [
           "field-policies"
         ]
@@ -32165,6 +32507,20 @@
             "name": "isTest",
             "schema": {
               "description": "Only test identities (true) or only real workers (false)",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only shared device accounts (true) or only individual workers (false)",
+            "explode": false,
+            "in": "query",
+            "name": "isShared",
+            "schema": {
+              "description": "Only shared device accounts (true) or only individual workers (false)",
               "enum": [
                 "true",
                 "false"

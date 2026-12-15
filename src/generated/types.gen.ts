@@ -2150,6 +2150,17 @@ export type DeveloperUserListResponse = {
     total: number;
 };
 
+export type DisableFieldSharedWorkersResponse = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appCode: string;
+    applicationId: string;
+    clientId: string;
+    revokedSessions: number;
+};
+
 export type Dispatch = {
     causationId?: string;
     code?: string;
@@ -2409,6 +2420,26 @@ export type EmitResponse = {
     eventId: string;
 };
 
+export type EnableFieldSharedWorkersRequest = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    /**
+     * Must be true: confirms acknowledgement that shared accounts remove individual accountability, must be recorded in the Decision Register, and are audited
+     */
+    acknowledged: boolean;
+    /**
+     * Required Decision Register reference documenting approval for this exception
+     */
+    decisionRef: string;
+    /**
+     * Optional notes or context for the audit trail
+     */
+    reason?: string;
+    [key: string]: unknown | string | boolean | undefined;
+};
+
 export type EnableRequest = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2463,6 +2494,10 @@ export type EnsureFieldWorkerRequest = {
      * Only without workerCode: the caller's key for this creation, unique within the client (at most 100 characters). Repeating the request with the same key answers the worker the first one made (200, created false) instead of making another. Without a key a creation without a code is not safe to repeat
      */
     idempotencyKey?: string;
+    /**
+     * New worker only: a shared (non-individual) device account; requires shared accounts enabled for every listed application
+     */
+    isShared?: boolean;
     /**
      * New worker only: a test identity
      */
@@ -2882,6 +2917,29 @@ export type FieldPolicyResponse = {
     workerMaySetOwnPhoto: boolean;
 };
 
+export type FieldSharedWorkerAppResponse = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    appCode: string;
+    appName: string;
+    applicationId: string;
+    clientId: string;
+    decisionRef: string;
+    enabledAt: string;
+    enabledBy: string;
+    reason?: string;
+};
+
+export type FieldSharedWorkerAppsResponse = {
+    /**
+     * A URL to the JSON Schema for this object.
+     */
+    readonly $schema?: string;
+    applications: Array<FieldSharedWorkerAppResponse>;
+};
+
 export type FieldSignInCodeResponse = {
     /**
      * A URL to the JSON Schema for this object.
@@ -2921,6 +2979,7 @@ export type FieldTokenIntrospectResponse = {
     deviceId?: string;
     exp?: string;
     linkedPrincipalId?: string;
+    shared?: boolean;
     sub?: string;
     test?: boolean;
     workerCode?: string;
@@ -3066,6 +3125,7 @@ export type FieldWorkerResponse = {
     hardLocked: boolean;
     hasPin: boolean;
     id: string;
+    isShared: boolean;
     isTest: boolean;
     lastLoginAt?: string;
     linkedPrincipal: FieldLinkedPrincipalRef;
@@ -5123,6 +5183,7 @@ export type PrincipalResponse = {
     inviteLink?: string;
     isAnchorUser: boolean;
     name: string;
+    passwordChangeRequired?: boolean;
     roles: Array<string>;
     scope: string;
     serviceAccountId?: string;
@@ -5855,7 +5916,7 @@ export type RequeueByFilterPreviewRequest = {
      */
     eventTypes?: string;
     /**
-     * Exact message group
+     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
      */
     messageGroup?: string;
     /**
@@ -5985,7 +6046,7 @@ export type RequeueByFilterRequest = {
      */
     limit?: number;
     /**
-     * Exact message group
+     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
      */
     messageGroup?: string;
     /**
@@ -6157,6 +6218,7 @@ export type ResetPasswordRequest = {
     enforcePasswordComplexity?: boolean;
     generatePassword?: boolean;
     newPassword?: string;
+    requirePasswordChange?: boolean;
     [key: string]: unknown | string | boolean | undefined;
 };
 
@@ -9811,6 +9873,13 @@ export type DeveloperUserListResponseWritable = {
     total: number;
 };
 
+export type DisableFieldSharedWorkersResponseWritable = {
+    appCode: string;
+    applicationId: string;
+    clientId: string;
+    revokedSessions: number;
+};
+
 export type DispatchJobDescriptorListResponseWritable = {
     items: Array<DispatchJobDescriptorResponseWritable>;
     total: number;
@@ -9953,6 +10022,22 @@ export type EmitResponseWritable = {
     eventId: string;
 };
 
+export type EnableFieldSharedWorkersRequestWritable = {
+    /**
+     * Must be true: confirms acknowledgement that shared accounts remove individual accountability, must be recorded in the Decision Register, and are audited
+     */
+    acknowledged: boolean;
+    /**
+     * Required Decision Register reference documenting approval for this exception
+     */
+    decisionRef: string;
+    /**
+     * Optional notes or context for the audit trail
+     */
+    reason?: string;
+    [key: string]: unknown | boolean | string | undefined;
+};
+
 export type EnableRequestWritable = {
     /**
      * Replaces the template's path before the credential name; must start and end with '/' and lie under the deployment's prefix. Omitted takes the template.
@@ -9995,6 +10080,10 @@ export type EnsureFieldWorkerRequestWritable = {
      * Only without workerCode: the caller's key for this creation, unique within the client (at most 100 characters). Repeating the request with the same key answers the worker the first one made (200, created false) instead of making another. Without a key a creation without a code is not safe to repeat
      */
     idempotencyKey?: string;
+    /**
+     * New worker only: a shared (non-individual) device account; requires shared accounts enabled for every listed application
+     */
+    isShared?: boolean;
     /**
      * New worker only: a test identity
      */
@@ -10174,6 +10263,21 @@ export type FieldPolicyResponseWritable = {
     workerMaySetOwnPhoto: boolean;
 };
 
+export type FieldSharedWorkerAppResponseWritable = {
+    appCode: string;
+    appName: string;
+    applicationId: string;
+    clientId: string;
+    decisionRef: string;
+    enabledAt: string;
+    enabledBy: string;
+    reason?: string;
+};
+
+export type FieldSharedWorkerAppsResponseWritable = {
+    applications: Array<FieldSharedWorkerAppResponseWritable>;
+};
+
 export type FieldSignInCodeResponseWritable = {
     appCode: string;
     code: string;
@@ -10196,6 +10300,7 @@ export type FieldTokenIntrospectResponseWritable = {
     deviceId?: string;
     exp?: string;
     linkedPrincipalId?: string;
+    shared?: boolean;
     sub?: string;
     test?: boolean;
     workerCode?: string;
@@ -10246,6 +10351,7 @@ export type FieldWorkerResponseWritable = {
     hardLocked: boolean;
     hasPin: boolean;
     id: string;
+    isShared: boolean;
     isTest: boolean;
     lastLoginAt?: string;
     linkedPrincipal: FieldLinkedPrincipalRef;
@@ -11302,6 +11408,7 @@ export type PrincipalResponseWritable = {
     inviteLink?: string;
     isAnchorUser: boolean;
     name: string;
+    passwordChangeRequired?: boolean;
     roles: Array<string>;
     scope: string;
     serviceAccountId?: string;
@@ -11797,7 +11904,7 @@ export type RequeueByFilterPreviewRequestWritable = {
      */
     eventTypes?: string;
     /**
-     * Exact message group
+     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
      */
     messageGroup?: string;
     /**
@@ -11919,7 +12026,7 @@ export type RequeueByFilterRequestWritable = {
      */
     limit?: number;
     /**
-     * Exact message group
+     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
      */
     messageGroup?: string;
     /**
@@ -12059,6 +12166,7 @@ export type ResetPasswordRequestWritable = {
     enforcePasswordComplexity?: boolean;
     generatePassword?: boolean;
     newPassword?: string;
+    requirePasswordChange?: boolean;
     [key: string]: unknown | boolean | string | undefined;
 };
 
@@ -17103,7 +17211,7 @@ export type ListDispatchJobsData = {
          */
         until?: string;
         /**
-         * Exact message group
+         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
          */
         messageGroup?: string;
         /**
@@ -17300,7 +17408,7 @@ export type ListDispatchJobsRawData = {
          */
         until?: string;
         /**
-         * Exact message group
+         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
          */
         messageGroup?: string;
         /**
@@ -17409,7 +17517,7 @@ export type ListDispatchJobsRawAliasData = {
          */
         until?: string;
         /**
-         * Exact message group
+         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
          */
         messageGroup?: string;
         /**
@@ -18562,6 +18670,10 @@ export type ListEventsData = {
         principalId?: string;
         correlationId?: string;
         /**
+         * Message group, exact; a trailing * makes it a prefix
+         */
+        messageGroup?: string;
+        /**
          * RFC3339 timestamp
          */
         since?: string;
@@ -18703,6 +18815,10 @@ export type ListEventsRawData = {
         principalId?: string;
         correlationId?: string;
         /**
+         * Message group, exact; a trailing * makes it a prefix
+         */
+        messageGroup?: string;
+        /**
          * RFC3339 timestamp
          */
         since?: string;
@@ -18768,6 +18884,10 @@ export type ListEventsRawAliasData = {
         clientId?: string;
         principalId?: string;
         correlationId?: string;
+        /**
+         * Message group, exact; a trailing * makes it a prefix
+         */
+        messageGroup?: string;
         /**
          * RFC3339 timestamp
          */
@@ -19262,6 +19382,74 @@ export type PatchFieldPolicyOverrideResponses = {
 
 export type PatchFieldPolicyOverrideResponse = PatchFieldPolicyOverrideResponses[keyof PatchFieldPolicyOverrideResponses];
 
+export type DisableFieldSharedWorkersData = {
+    body?: never;
+    path: {
+        /**
+         * A clt_ id or the client's identifier
+         */
+        clientId: string;
+        /**
+         * The application's code
+         */
+        appCode: string;
+    };
+    query?: never;
+    url: '/api/field-policies/{clientId}/applications/{appCode}/shared-workers';
+};
+
+export type DisableFieldSharedWorkersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DisableFieldSharedWorkersError = DisableFieldSharedWorkersErrors[keyof DisableFieldSharedWorkersErrors];
+
+export type DisableFieldSharedWorkersResponses = {
+    /**
+     * OK
+     */
+    200: DisableFieldSharedWorkersResponse;
+};
+
+export type DisableFieldSharedWorkersResponse2 = DisableFieldSharedWorkersResponses[keyof DisableFieldSharedWorkersResponses];
+
+export type EnableFieldSharedWorkersData = {
+    body: EnableFieldSharedWorkersRequestWritable;
+    path: {
+        /**
+         * A clt_ id or the client's identifier
+         */
+        clientId: string;
+        /**
+         * The application's code
+         */
+        appCode: string;
+    };
+    query?: never;
+    url: '/api/field-policies/{clientId}/applications/{appCode}/shared-workers';
+};
+
+export type EnableFieldSharedWorkersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type EnableFieldSharedWorkersError = EnableFieldSharedWorkersErrors[keyof EnableFieldSharedWorkersErrors];
+
+export type EnableFieldSharedWorkersResponses = {
+    /**
+     * OK
+     */
+    200: FieldSharedWorkerAppResponse;
+};
+
+export type EnableFieldSharedWorkersResponse = EnableFieldSharedWorkersResponses[keyof EnableFieldSharedWorkersResponses];
+
 export type PutFieldPolicyLocksData = {
     body: PutFieldPolicyLocksRequestWritable;
     path: {
@@ -19322,6 +19510,36 @@ export type DeleteClientFieldWorkerPhotosResponses = {
 
 export type DeleteClientFieldWorkerPhotosResponse = DeleteClientFieldWorkerPhotosResponses[keyof DeleteClientFieldWorkerPhotosResponses];
 
+export type ListFieldSharedWorkerAppsData = {
+    body?: never;
+    path: {
+        /**
+         * A clt_ id or the client's identifier
+         */
+        clientId: string;
+    };
+    query?: never;
+    url: '/api/field-policies/{clientId}/shared-workers';
+};
+
+export type ListFieldSharedWorkerAppsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListFieldSharedWorkerAppsError = ListFieldSharedWorkerAppsErrors[keyof ListFieldSharedWorkerAppsErrors];
+
+export type ListFieldSharedWorkerAppsResponses = {
+    /**
+     * OK
+     */
+    200: FieldSharedWorkerAppsResponse;
+};
+
+export type ListFieldSharedWorkerAppsResponse = ListFieldSharedWorkerAppsResponses[keyof ListFieldSharedWorkerAppsResponses];
+
 export type IntrospectFieldTokenData = {
     body: FieldTokenIntrospectRequestWritable;
     path?: never;
@@ -19371,6 +19589,10 @@ export type ListFieldWorkersData = {
          * Only test identities (true) or only real workers (false)
          */
         isTest?: 'true' | 'false';
+        /**
+         * Only shared device accounts (true) or only individual workers (false)
+         */
+        isShared?: 'true' | 'false';
         /**
          * Only the worker linked to this platform user
          */

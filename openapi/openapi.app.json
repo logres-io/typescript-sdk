@@ -2631,6 +2631,12 @@
           "name": {
             "type": "string"
           },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "scope": {
             "type": "string"
           },
@@ -3572,6 +3578,9 @@
           "name": {
             "type": "string"
           },
+          "passwordChangeRequired": {
+            "type": "boolean"
+          },
           "roles": {
             "items": {
               "type": "string"
@@ -3953,6 +3962,9 @@
           },
           "newPassword": {
             "type": "string"
+          },
+          "requirePasswordChange": {
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -9136,12 +9148,12 @@
             }
           },
           {
-            "description": "Exact message group",
+            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Exact message group",
+              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
               "type": "string"
             }
           },
@@ -10006,6 +10018,16 @@
             "in": "query",
             "name": "correlationId",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Message group, exact; a trailing * makes it a prefix",
+            "explode": false,
+            "in": "query",
+            "name": "messageGroup",
+            "schema": {
+              "description": "Message group, exact; a trailing * makes it a prefix",
               "type": "string"
             }
           },
