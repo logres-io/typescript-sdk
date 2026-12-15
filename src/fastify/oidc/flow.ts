@@ -35,6 +35,7 @@ export async function buildAuthorizeUrl(opts: {
 	scope: string;
 	bag: AuthCodeBag;
 	prompt?: string;
+	loginHint?: string;
 	/**
 	 * FlowCatalyst client identifier (URL-safe slug) whose login branding the
 	 * sign-in pages should wear. Purely cosmetic: the platform falls back to
@@ -54,6 +55,7 @@ export async function buildAuthorizeUrl(opts: {
 		code_challenge_method: "S256",
 	});
 	if (opts.prompt) params.set("prompt", opts.prompt);
+	if (opts.loginHint) params.set("login_hint", opts.loginHint);
 	if (opts.client) params.set("client", opts.client);
 	return `${opts.endpoints.authorizationEndpoint}?${params.toString()}`;
 }

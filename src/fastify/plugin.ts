@@ -40,6 +40,7 @@ import {
 import { claimsToSnapshot, type FcAccessTokenClaims } from "./oidc/claims.js";
 import { buildPrincipal, type Principal } from "./principal.js";
 import type { RbacCatalogue } from "./rbac.js";
+import { createSessionCrypto } from "./crypto.js";
 import {
 	CookieSessionStore,
 	OAUTH_STATE_PRINCIPAL_ID,
@@ -174,6 +175,7 @@ const STATE_COOKIE_NAME = "fc_oauth_state";
 const DEFAULT_RETURN_TO_PARAM = "returnTo";
 const DEFAULT_SCOPE = "openid profile email";
 const DEFAULT_MAX_AGE = 60 * 60 * 8; // 8h
+const LOGIN_HINT_MAX_AGE = 60 * 60 * 24 * 30; // 30d
 const REFRESH_LEEWAY_MS = 60_000;
 
 const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
@@ -229,6 +231,51 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			// and refuses to read a session cookie as login state.
 			purpose: "oauth_state",
 		});
+
+		// Encrypted login_hint cookie scoped strictly to routes.login. Remembered
+		// across session expiry so /oauth/authorize can silently re-authenticate
+		// the same user (or prompt if the IdP session switched accounts), and
+		// cleared on explicit logout. Disabled in portal mode.
+		const hintCookieName = `${opts.cookie.name ?? DEFAULT_COOKIE_NAME}_hint`;
+		const hintCrypto = createSessionCrypto(opts.cookie.secret);
+		const hintCookieAttrs: CookieAttrs = {
+			...cookieAttrs,
+			path: routes.login,
+			maxAge: LOGIN_HINT_MAX_AGE,
+		};
+
+		async function readLoginHintCookie(req: FastifyRequest): Promise<string | undefined> {
+			const raw = req.cookies?.[hintCookieName];
+			if (!raw) return undefined;
+			const json = await hintCrypto.decrypt(raw);
+			if (!json) return undefined;
+			try {
+				const parsed = JSON.parse(json) as { purpose?: string; cookie?: string; email?: string };
+				if (parsed.purpose !== "login_hint" || parsed.cookie !== hintCookieName) return undefined;
+				return sanitizeLoginHint(parsed.email);
+			} catch {
+				return undefined;
+			}
+		}
+
+		async function writeLoginHintCookie(reply: FastifyReply, email: string): Promise<void> {
+			const clean = sanitizeLoginHint(email);
+			if (!clean) return;
+			const envelope = await hintCrypto.encrypt(
+				JSON.stringify({ purpose: "login_hint", cookie: hintCookieName, email: clean }),
+			);
+			reply.setCookie(hintCookieName, envelope, hintCookieAttrs);
+		}
+
+		function clearLoginHintCookie(reply: FastifyReply): void {
+			reply.clearCookie(hintCookieName, {
+				path: hintCookieAttrs.path,
+				...(hintCookieAttrs.domain ? { domain: hintCookieAttrs.domain } : {}),
+				httpOnly: hintCookieAttrs.httpOnly,
+				secure: hintCookieAttrs.secure,
+				sameSite: hintCookieAttrs.sameSite,
+			});
+		}
 
 		// ─── Request decoration & auth resolution ────────────────────────
 		fastify.decorateRequest("principal", undefined);
@@ -304,12 +351,19 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			// portal mode: login branding covers the platform sign-in pages
 			// only, never the portal identity plane.
 			const client = opts.portal ? undefined : (query["client"] ?? opts.client);
+			const prompt = opts.portal ? undefined : sanitizePrompt(query["prompt"]);
+			const explicitHint = opts.portal ? undefined : sanitizeLoginHint(query["login_hint"]);
+			const loginHint = opts.portal
+				? undefined
+				: explicitHint ?? (prompt === "select_account" ? undefined : await readLoginHintCookie(req));
 			const url = await buildAuthorizeUrl({
 				endpoints,
 				clientId: opts.clientId,
 				redirectUri: resolveCallbackUrl(req, opts.publicBaseUrl, routes.callback),
 				scope,
 				bag,
+				...(prompt ? { prompt } : {}),
+				...(loginHint ? { loginHint } : {}),
 				...(client ? { client } : {}),
 			});
 			await stateCrypto.write(reply, bagToSession(bag));
@@ -354,6 +408,9 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 				expiresAt: Date.now() + sessionMaxAgeMs,
 			};
 			await sessionStore.write(reply, session);
+			if (!opts.portal && session.principal.email) {
+				await writeLoginHintCookie(reply, session.principal.email);
+			}
 			return reply.redirect(isSafeLocalPath(bag.returnTo) ? bag.returnTo : "/");
 		});
 
@@ -363,6 +420,9 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			logoutOpts,
 		) => {
 			await sessionStore.clear(req, reply);
+			if (!opts.portal) {
+				clearLoginHintCookie(reply);
+			}
 			if (logoutOpts?.redirectTo) {
 				await reply.redirect(
 					resolveLogoutRedirect(logoutOpts.redirectTo, opts.allowedLogoutRedirectOrigins),
@@ -534,6 +594,23 @@ export function sanitizeReturnTo(raw: string | undefined): string {
 		// fall through
 	}
 	return "/";
+}
+
+function sanitizePrompt(raw: string | undefined): "select_account" | "login" | undefined {
+	if (!raw) return undefined;
+	const trimmed = raw.trim();
+	return trimmed === "select_account" || trimmed === "login" ? trimmed : undefined;
+}
+
+function sanitizeLoginHint(raw: string | undefined): string | undefined {
+	if (!raw) return undefined;
+	const s = raw.trim().toLowerCase();
+	if (s.length === 0 || s.length > 320) return undefined;
+	// eslint-disable-next-line no-control-regex
+	if (/[\u0000-\u0020\u007f]/.test(s)) return undefined;
+	const at = s.indexOf("@");
+	if (at <= 0 || at >= s.length - 1 || s.indexOf("@", at + 1) !== -1) return undefined;
+	return s;
 }
 
 /**
