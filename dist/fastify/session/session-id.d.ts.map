@@ -1,0 +1,1 @@
+{"version":3,"file":"session-id.d.ts","sourceRoot":"","sources":["../../../src/fastify/session/session-id.ts"],"names":[],"mappings":"AAAA;;;;;;GAMG;AAIH,sFAAsF;AACtF,eAAO,MAAM,iBAAiB,QAAQ,CAAC;AAEvC,4EAA4E;AAC5E,wBAAgB,WAAW,IAAI,MAAM,CAIpC;AAED,6EAA6E;AAC7E,wBAAgB,OAAO,CAAC,GAAG,EAAE,MAAM,GAAG,MAAM,CAK3C;AAED;;;;GAIG;AACH,wBAAgB,iBAAiB,CAAC,WAAW,EAAE,MAAM,GAAG,OAAO,CAE9D"}
