@@ -24,7 +24,7 @@ import {
 import { hashSid } from "../../src/fastify/session/session-id.js";
 import type { SessionPayload } from "../../src/fastify/session/types.js";
 import type { CookieAttrs } from "../../src/fastify/session/cookie-store.js";
-import { flowcatalystAuth } from "../../src/fastify/plugin.js";
+import { logresAuth } from "../../src/fastify/plugin.js";
 import { generateSessionSecret } from "../../src/fastify/crypto.js";
 
 const cookieOptions: CookieAttrs = {
@@ -379,7 +379,7 @@ describe("PgSessionStore.reapExpired (T2b: selective sweep)", () => {
 	});
 });
 
-describe("flowcatalystAuth plugin wires the reaper (T2b: wiring, disable-able)", () => {
+describe("logresAuth plugin wires the reaper (T2b: wiring, disable-able)", () => {
 	let app: FastifyInstance | undefined;
 
 	after(async () => {
@@ -389,7 +389,7 @@ describe("flowcatalystAuth plugin wires the reaper (T2b: wiring, disable-able)",
 	async function registerWith(executor: FakePgExecutor, reapIntervalMs: number | false) {
 		const store = newStore({ executor, reapIntervalMs });
 		const fastify = Fastify({ logger: false });
-		await fastify.register(flowcatalystAuth, {
+		await fastify.register(logresAuth, {
 			baseUrl: "http://fc.invalid",
 			clientId: "clt_test",
 			clientSecret: "secret",

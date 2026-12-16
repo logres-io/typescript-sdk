@@ -12,7 +12,7 @@
 import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
-import { flowcatalystAuth, generateSessionSecret } from "../../src/fastify/index.js";
+import { logresAuth, generateSessionSecret } from "../../src/fastify/index.js";
 import { startMockIssuer, type MockIssuer } from "./mock-issuer.js";
 
 let issuer: MockIssuer;
@@ -36,7 +36,7 @@ before(async () => {
 	// Register encapsulated portal plane before root plane so root's
 	// decorateRequest("principal") doesn't collide with child registration.
 	await app.register(async (portal) => {
-		await portal.register(flowcatalystAuth, {
+		await portal.register(logresAuth, {
 			baseUrl: issuer.baseUrl,
 			clientId: "clt_portal",
 			clientSecret: "sec_portal",
@@ -50,7 +50,7 @@ before(async () => {
 		});
 	});
 
-	await app.register(flowcatalystAuth, {
+	await app.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_app",
 		clientSecret: "sec_app",

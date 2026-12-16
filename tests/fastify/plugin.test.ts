@@ -1,5 +1,5 @@
 /**
- * End-to-end test of `flowcatalystAuth` against a mock OIDC issuer.
+ * End-to-end test of `logresAuth` against a mock OIDC issuer.
  *
  * Boots a Fastify app + mock issuer in-process, then drives the full
  * authorization-code dance with fetch. Covers:
@@ -17,7 +17,7 @@ import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import {
-	flowcatalystAuth,
+	logresAuth,
 	defineRbac,
 	generateSessionSecret,
 } from "../../src/fastify/index.js";
@@ -41,7 +41,7 @@ before(async () => {
 		.build();
 
 	app = Fastify({ logger: false });
-	await app.register(flowcatalystAuth, {
+	await app.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: FC_CLIENT_ID,
 		clientSecret: FC_CLIENT_SECRET,

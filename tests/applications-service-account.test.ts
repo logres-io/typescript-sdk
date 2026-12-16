@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 // GET /api/applications/{id}/service-account answers the account as
 // GET /api/service-accounts/{id} does (docs/wire-contract.md, "Reading an
@@ -24,7 +24,7 @@ const account = {
 
 async function withPlatform(
 	handler: (method: string, url: string) => { status: number; body?: unknown },
-	run: (client: FlowCatalystClient, seen: string[]) => Promise<void>,
+	run: (client: LogresClient, seen: string[]) => Promise<void>,
 ): Promise<void> {
 	const seen: string[] = [];
 	const server: Server = createServer((req, res) => {
@@ -37,7 +37,7 @@ async function withPlatform(
 	const port = (server.address() as AddressInfo).port;
 	try {
 		await run(
-			new FlowCatalystClient({
+			new LogresClient({
 				baseUrl: `http://127.0.0.1:${port}`,
 				accessToken: "test-token",
 				retryAttempts: 0,

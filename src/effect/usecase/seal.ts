@@ -13,7 +13,7 @@
 
 import type { DomainEvent } from "../../usecase/domain-event.js";
 
-const SealedSymbol: unique symbol = Symbol("flowcatalyst.uow.sealed");
+const SealedSymbol: unique symbol = Symbol("logres.uow.sealed");
 type SealedSymbol = typeof SealedSymbol;
 
 export interface Sealed<E extends DomainEvent> {

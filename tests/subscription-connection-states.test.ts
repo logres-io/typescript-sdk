@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 // Subscriptions and connections each have two pairs of state routes: pause
 // (hold: jobs are made and wait) with resume/activate, and disable (off: no
@@ -16,7 +16,7 @@ interface Seen {
 async function withServer(
 	status: number,
 	body: unknown,
-	fn: (client: FlowCatalystClient, seen: Seen) => Promise<void>,
+	fn: (client: LogresClient, seen: Seen) => Promise<void>,
 ) {
 	const seen: Seen = {};
 	const server: Server = createServer((req, res) => {
@@ -37,7 +37,7 @@ async function withServer(
 	const port = (server.address() as AddressInfo).port;
 	try {
 		await fn(
-			new FlowCatalystClient({
+			new LogresClient({
 				baseUrl: `http://127.0.0.1:${port}`,
 				accessToken: "test-token",
 				retryAttempts: 0,

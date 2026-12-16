@@ -11,7 +11,7 @@
 import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
-import { flowcatalystAuth, generateSessionSecret } from "../../src/fastify/index.js";
+import { logresAuth, generateSessionSecret } from "../../src/fastify/index.js";
 import { buildAuthorizeUrl, generateAuthCodeBag } from "../../src/fastify/oidc/flow.js";
 import { startMockIssuer, type MockIssuer } from "./mock-issuer.js";
 
@@ -68,7 +68,7 @@ describe("login route — client branding", () => {
 
 		// Platform plane, configured with a default client.
 		await app.register(async (scoped) => {
-			await scoped.register(flowcatalystAuth, {
+			await scoped.register(logresAuth, {
 				baseUrl: issuer.baseUrl,
 				clientId: "oac_platform",
 				clientSecret: "secret_platform",
@@ -84,7 +84,7 @@ describe("login route — client branding", () => {
 
 		// Portal plane, also configured with a client — which must be ignored.
 		await app.register(async (scoped) => {
-			await scoped.register(flowcatalystAuth, {
+			await scoped.register(logresAuth, {
 				baseUrl: issuer.baseUrl,
 				clientId: "oac_portal",
 				clientSecret: "secret_portal",

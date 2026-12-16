@@ -10,7 +10,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 
 export interface DispatchPoolDto {
 	id: string;
@@ -66,9 +66,9 @@ export interface DispatchPoolFilters {
  * Dispatch Pools resource for managing rate limiting and concurrency.
  */
 export class DispatchPoolsResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

@@ -2,13 +2,13 @@
  * DefinitionSynchronizer — orchestrates syncing a `DefinitionSet` to the
  * platform's application-scoped sync API (`/api/applications/{app}/*\/sync`).
  *
- * One orchestrator per `FlowCatalystClient`; auth/retry/errors are delegated
+ * One orchestrator per `LogresClient`; auth/retry/errors are delegated
  * to the client's shared request pipeline.
  */
 
 import { err, ok, okAsync, ResultAsync } from "neverthrow";
 import type { Result } from "neverthrow";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import type { PartialFailureError, SdkError } from "../errors.js";
 import { partialFailureError } from "../errors.js";
 import type {
@@ -364,17 +364,17 @@ function collectCategoryFailures(result: SyncResult): string[] {
 }
 
 /**
- * Sync FlowCatalyst definitions to the platform.
+ * Sync Logres definitions to the platform.
  *
  * Construct via `client.definitions()`; the orchestrator reuses the
  * client's auth, retry, and error handling.
  */
 export class DefinitionSynchronizer {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 	private readonly subscriptionTargetBaseUrl: string | undefined;
 
 	constructor(
-		client: FlowCatalystClient,
+		client: LogresClient,
 		options: DefinitionSynchronizerOptions = {},
 	) {
 		this.client = client;

@@ -9,7 +9,11 @@
  */
 
 import { createOidcClient, type OidcEndpoints } from "./discovery.js";
-import { mergeIdTokenAuthority, type FcAccessTokenClaims, type FcIdTokenClaims } from "./claims.js";
+import {
+	mergeIdTokenAuthority,
+	type LogresAccessTokenClaims,
+	type LogresIdTokenClaims,
+} from "./claims.js";
 
 const PKCE_LENGTH = 64;
 const STATE_LENGTH = 16;
@@ -39,7 +43,7 @@ export async function buildAuthorizeUrl(opts: {
 	prompt?: string;
 	loginHint?: string;
 	/**
-	 * FlowCatalyst client identifier (URL-safe slug) whose login branding the
+	 * Logres client identifier (URL-safe slug) whose login branding the
 	 * sign-in pages should wear. Purely cosmetic: the platform falls back to
 	 * its own theme when this is absent or unrecognised, and it never affects
 	 * who may sign in or what they may access.
@@ -74,7 +78,7 @@ export interface TokenExchangeResult {
 	 * {@link mergeIdTokenAuthority} — on the platform's default identity token
 	 * the ID token is the ONLY place the user's roles appear.
 	 */
-	claims: FcAccessTokenClaims;
+	claims: LogresAccessTokenClaims;
 }
 
 export async function exchangeCode(opts: {
@@ -144,7 +148,7 @@ async function tokenRequest(
 	}
 	const accessClaims = (await endpoints.verify(
 		data.access_token,
-	)) as FcAccessTokenClaims;
+	)) as LogresAccessTokenClaims;
 	// An ID token, when present, is the authoritative source of the user's
 	// roles: the platform's default interactive access token is identity-only.
 	// A returned ID token that does not verify fails the exchange rather than
@@ -155,7 +159,7 @@ async function tokenRequest(
 		const idClaims = (await endpoints.verifyIdToken(
 			data.id_token,
 			clientId,
-		)) as FcIdTokenClaims;
+		)) as LogresIdTokenClaims;
 		claims = mergeIdTokenAuthority(accessClaims, idClaims);
 	}
 	return {

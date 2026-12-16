@@ -7,7 +7,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 
 /**
  * Client the user has access to.
@@ -56,9 +56,9 @@ export interface MyApplicationsResponse {
  * Me resource for user-scoped access to clients and applications.
  */
 export class MeResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import fp from "fastify-plugin";
-import { fieldAuth, flowcatalystAuth, generateSessionSecret } from "../../src/fastify/index.js";
+import { fieldAuth, logresAuth, generateSessionSecret } from "../../src/fastify/index.js";
 import { startMockIssuer, type MockIssuer } from "../fastify/mock-issuer.js";
 import { APP, ISSUER, mintProof, mintToken, newDevice, newPlatform, type Device, type Platform } from "./helpers.js";
 
@@ -20,7 +20,7 @@ before(async () => {
 	app = Fastify({ logger: false });
 
 	// OIDC plane at root context (fp-wrapped): the dual-registration shape.
-	await app.register(fp(flowcatalystAuth), {
+	await app.register(fp(logresAuth), {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_x",
 		clientSecret: "s",

@@ -1,13 +1,13 @@
 /**
- * Syncing FlowCatalyst definitions — roles, event types, connections,
+ * Syncing Logres definitions — roles, event types, connections,
  * subscriptions, dispatch pools, principals.
  *
  * Typical usage:
  *
  * ```ts
- * import { FlowCatalystClient, sync } from "@flowcatalyst/sdk";
+ * import { LogresClient, sync } from "@logres/sdk";
  *
- * const client = new FlowCatalystClient({ ... });
+ * const client = new LogresClient({ ... });
  *
  * const definitions = sync
  *   .defineApplication("orders")
@@ -26,6 +26,7 @@
 
 export {
 	APP_CODE_ENV,
+	LEGACY_APP_CODE_ENV,
 	defineApplication,
 	defineApplicationFromEnv,
 	DefinitionSetBuilder,

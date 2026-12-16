@@ -1,15 +1,15 @@
 /**
- * FlowCatalyst SDK for TypeScript/JavaScript
+ * Logres SDK for TypeScript/JavaScript
  *
- * A typed client library for the FlowCatalyst platform with neverthrow
+ * A typed client library for the Logres platform with neverthrow
  * for explicit error handling.
  *
  * @example
  * ```typescript
- * import { FlowCatalystClient } from '@flowcatalyst/sdk';
+ * import { LogresClient } from '@logres/sdk';
  *
- * const client = new FlowCatalystClient({
- *   baseUrl: 'https://your-instance.flowcatalyst.io',
+ * const client = new LogresClient({
+ *   baseUrl: 'https://your-instance.logres.io',
  *   clientId: 'your_client_id',
  *   clientSecret: 'your_client_secret',
  * });
@@ -45,6 +45,8 @@
 
 // Main client
 export {
+	LogresClient,
+	type LogresConfig,
 	FlowCatalystClient,
 	type FlowCatalystConfig,
 	type ClientCredentialsConfig,
@@ -223,7 +225,7 @@ export type {
 export type * from "./generated/types.gen.js";
 
 // Generated operation functions. The portal-user surface is re-exported by
-// name (pass them to FlowCatalystClient.request(...)); the full generated
+// name (pass them to LogresClient.request(...)); the full generated
 // surface is available under the `api` namespace — a namespace export
 // rather than `export *` so generated names can never collide with (or be
 // silently dropped by) the package root's own exports.
@@ -287,7 +289,7 @@ export type {
 // Exported as a namespace to avoid clashing with neverthrow's `Result` and the
 // HTTP `ValidationError`/`NotFoundError` types. Typical usage:
 //
-//   import { usecase } from "@flowcatalyst/sdk";
+//   import { usecase } from "@logres/sdk";
 //   const shipOrder: usecase.Operation<ShipOrderCommand, OrderShipped> = {
 //     authorize: usecase.publicAuthorize,
 //     async execute(cmd, ctx) { ...; return usecase.Plan.save(order, orderRepo, event); },
@@ -301,7 +303,7 @@ export * as usecase from "./usecase/index.js";
 // dispatch pools, principals) pushed to the platform per application.
 // See `docs/syncing-definitions.md` for structure conventions.
 //
-//   import { sync, FlowCatalystClient } from "@flowcatalyst/sdk";
+//   import { sync, LogresClient } from "@logres/sdk";
 //   const set = sync.defineApplication("orders").withRoles([...]).build();
 //   await client.definitions().sync(set);
 //
@@ -318,6 +320,11 @@ export { ok, err, Result, ResultAsync } from "neverthrow";
 
 // Delivery-signature verification (scheduled-job firings + dispatch webhooks).
 export {
+	LOGRES_SIGNATURE_HEADER,
+	LOGRES_TIMESTAMP_HEADER,
+	LEGACY_SIGNATURE_HEADER,
+	LEGACY_TIMESTAMP_HEADER,
+	extractWebhookHeaders,
 	verifyDeliverySignature,
 	WebhookSignatureError,
 	type WebhookSignatureErrorCode,

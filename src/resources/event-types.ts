@@ -6,7 +6,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import * as sdk from "../generated/sdk.gen.js";
 import type {
 	ListEventTypesResponse,
@@ -41,9 +41,9 @@ export interface EventTypeFilters {
  * Event Types resource for managing event type definitions.
  */
 export class EventTypesResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

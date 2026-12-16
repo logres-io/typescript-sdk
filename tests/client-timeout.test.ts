@@ -1,6 +1,6 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 // Regression: the request timeout used to create an AbortController and a
 // timer but never hand the signal to the request, so a hung server was never
@@ -27,7 +27,7 @@ test("a request that outlives `timeout` is aborted and surfaces a timeout error"
 	globalThis.fetch = hangingFetch(seen) as typeof fetch;
 	mock.timers.enable({ apis: ["setTimeout"] });
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: "http://127.0.0.1:1",
 			accessToken: "t",
 			timeout: 5_000,
@@ -60,7 +60,7 @@ test("a fast response is unaffected and the timer is cleared", async () => {
 			headers: { "content-type": "application/json" },
 		})) as typeof fetch;
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: "http://127.0.0.1:1",
 			accessToken: "t",
 			timeout: 5_000,

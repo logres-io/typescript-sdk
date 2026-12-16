@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 interface Seen {
 	method?: string;
@@ -16,7 +16,7 @@ type Reply = { status: number; headers?: Record<string, string>; body?: Buffer |
 
 async function withServer(
 	reply: (seen: Seen) => Reply,
-	fn: (client: FlowCatalystClient, seen: Seen) => Promise<void>,
+	fn: (client: LogresClient, seen: Seen) => Promise<void>,
 ) {
 	const seen: Seen = { calls: 0 };
 	const server: Server = createServer((req, res) => {
@@ -37,7 +37,7 @@ async function withServer(
 	const port = (server.address() as AddressInfo).port;
 	try {
 		await fn(
-			new FlowCatalystClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t", retryAttempts: 0 }),
+			new LogresClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t", retryAttempts: 0 }),
 			seen,
 		);
 	} finally {

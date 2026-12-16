@@ -12,7 +12,7 @@
 import { ResultAsync, errAsync, okAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
 import { httpError, mapHttpStatusToError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 
 // ── Domain types (kept intentionally close to the platform DTOs) ────────────
 
@@ -163,9 +163,9 @@ export interface InstanceCompleteRequest {
 const PATH = "/api/scheduled-jobs";
 
 export class ScheduledJobsResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

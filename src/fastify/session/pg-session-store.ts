@@ -29,7 +29,7 @@ export interface PgSessionStoreOptions {
 	table?: string;
 	/**
 	 * Interval between periodic sweeps of expired rows, started by
-	 * {@link PgSessionStore.startReaper} (the `flowcatalystAuth` plugin calls
+	 * {@link PgSessionStore.startReaper} (the `logresAuth` plugin calls
 	 * this once when the store is wired in, and `close()` on shutdown).
 	 * Defaults to hourly. Reads already filter on `expires_at > NOW()`, so a
 	 * missed or disabled sweep never affects correctness — only table

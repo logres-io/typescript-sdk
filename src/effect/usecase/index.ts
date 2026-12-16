@@ -1,7 +1,7 @@
 /**
  * Effect-flavored use-case surface.
  *
- * Provides the same UoW / UseCase pattern as `@flowcatalyst/sdk`, with the
+ * Provides the same UoW / UseCase pattern as `@logres/sdk`, with the
  * seal expressed at the type level: a use case that doesn't go through
  * `UnitOfWork.commit()` (or the other UoW methods) fails to compile.
  *

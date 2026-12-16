@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient, toPutFieldPolicyRequest } from "../src/index.js";
+import { LogresClient, toPutFieldPolicyRequest } from "../src/index.js";
 
 interface Seen {
 	method?: string;
@@ -11,7 +11,7 @@ interface Seen {
 }
 
 async function withServer(
-	fn: (client: FlowCatalystClient, seen: Seen) => Promise<void>,
+	fn: (client: LogresClient, seen: Seen) => Promise<void>,
 	responseBody: unknown = {},
 ) {
 	const seen: Seen = {};
@@ -31,7 +31,7 @@ async function withServer(
 	const port = (server.address() as AddressInfo).port;
 	try {
 		await fn(
-			new FlowCatalystClient({
+			new LogresClient({
 				baseUrl: `http://127.0.0.1:${port}`,
 				accessToken: "t",
 				retryAttempts: 0,
@@ -43,7 +43,7 @@ async function withServer(
 	}
 }
 
-const cases: [string, (c: FlowCatalystClient) => unknown, string, string, unknown?][] = [
+const cases: [string, (c: LogresClient) => unknown, string, string, unknown?][] = [
 	["workers.ensure", (c) => c.fieldWorkers().ensure({ clientId: "c1", workerCode: "W1", name: "N", appCodes: ["a"] }), "POST", "/api/field-workers", { clientId: "c1", workerCode: "W1", name: "N", appCodes: ["a"] }],
 	["workers.list", (c) => c.fieldWorkers().list("c1", { q: "x", pageSize: 5 }), "GET", "/api/field-workers?q=x&pageSize=5&clientId=c1"],
 	["workers.get", (c) => c.fieldWorkers().get("w 1"), "GET", "/api/field-workers/w%201"],
@@ -150,7 +150,7 @@ test("fieldPolicies().update reads, changes one member and writes the rest back 
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	const port = (server.address() as AddressInfo).port;
 	try {
-		const client = new FlowCatalystClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t", retryAttempts: 0 });
+		const client = new LogresClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t", retryAttempts: 0 });
 		const res = await client.fieldPolicies().update("c1", (r) => {
 			r.pinMinLength = 10;
 		});

@@ -10,7 +10,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 
 export interface ConnectionDto {
 	id: string;
@@ -62,9 +62,9 @@ export interface ConnectionFilters {
  * Connections resource for managing service-account-to-target connections.
  */
 export class ConnectionsResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

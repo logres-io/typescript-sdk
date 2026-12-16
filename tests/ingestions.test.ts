@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import {
-	FlowCatalystClient,
+	LogresClient,
 	type IngestionDefinition,
 	type CreateIngestionRequest,
 } from "../src/index.js";
@@ -17,7 +17,7 @@ interface Seen {
 async function withServer(
 	status: number,
 	body: unknown,
-	fn: (client: FlowCatalystClient, seen: Seen) => Promise<void>,
+	fn: (client: LogresClient, seen: Seen) => Promise<void>,
 	contentType = "application/json",
 ) {
 	const seen: Seen = {};
@@ -37,7 +37,7 @@ async function withServer(
 	const port = (server.address() as AddressInfo).port;
 	try {
 		await fn(
-			new FlowCatalystClient({
+			new LogresClient({
 				baseUrl: `http://127.0.0.1:${port}`,
 				accessToken: "test-token",
 				retryAttempts: 0,

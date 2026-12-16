@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 import { defineApplication } from "../src/sync/definitions.js";
 import type { SyncOptions } from "../src/sync/definition-synchronizer.js";
 
@@ -10,7 +10,7 @@ type Req = { method?: string; url?: string; body: Record<string, unknown> };
 
 async function withServer(
 	respond: (url: string) => { status: number; body: unknown },
-	run: (client: FlowCatalystClient, requests: Req[]) => Promise<void>,
+	run: (client: LogresClient, requests: Req[]) => Promise<void>,
 ): Promise<void> {
 	const requests: Req[] = [];
 	const server: Server = createServer((req, res) => {
@@ -30,7 +30,7 @@ async function withServer(
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	const port = (server.address() as AddressInfo).port;
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: `http://127.0.0.1:${port}`,
 			accessToken: "test-token",
 		});

@@ -1,9 +1,11 @@
 /**
- * Verification for FlowCatalyst-signed deliveries: scheduled-job firings and
+ * Verification for Logres-signed deliveries: scheduled-job firings and
  * dispatch webhooks both carry
  *
- *   X-FlowCatalyst-Signature: hex(HMAC-SHA256(timestamp + rawBody, secret))
- *   X-FlowCatalyst-Timestamp: 2026-08-07T09:32:12.123Z   (ms-precision ISO8601)
+ *   X-Logres-Signature: hex(HMAC-SHA256(timestamp + rawBody, secret))
+ *   X-Logres-Timestamp: 2026-08-07T09:32:12.123Z   (ms-precision ISO8601)
+ *
+ * (and legacy `X-FlowCatalyst-Signature` / `X-FlowCatalyst-Timestamp` headers).
  *
  * signed with your application service account's signing secret. Byte-format
  * matches the platform's router/dispatcher signers and the Laravel SDK's
@@ -18,9 +20,8 @@
  *   // e.g. Fastify with a raw-body content-type parser
  *   verifyDeliverySignature({
  *     rawBody,
- *     signature: req.headers["x-flowcatalyst-signature"],
- *     timestamp: req.headers["x-flowcatalyst-timestamp"],
- *     secret: process.env.FLOWCATALYST_SIGNING_SECRET!,
+ *     ...extractWebhookHeaders(req.headers),
+ *     secret: process.env.LOGRES_SIGNING_SECRET!,
  *   }); // throws WebhookSignatureError on any failure
  *   const result = await runner.process(JSON.parse(rawBody));
  *
@@ -82,9 +83,9 @@ export class WebhookSignatureError extends Error {
 export interface VerifyDeliverySignatureParams {
 	/** Raw request body, exactly as received. */
 	rawBody: string | Uint8Array;
-	/** Value of the X-FlowCatalyst-Signature header. */
+	/** Value of the X-Logres-Signature (or legacy X-FlowCatalyst-Signature) header. */
 	signature: string | string[] | null | undefined;
-	/** Value of the X-FlowCatalyst-Timestamp header. */
+	/** Value of the X-Logres-Timestamp (or legacy X-FlowCatalyst-Timestamp) header. */
 	timestamp: string | string[] | null | undefined;
 	/** Your application service account's signing secret. */
 	secret: string;
@@ -119,14 +120,14 @@ export function verifyDeliverySignature(params: VerifyDeliverySignatureParams): 
 	if (!signature) {
 		throw new WebhookSignatureError(
 			"missing_signature",
-			"Missing X-FlowCatalyst-Signature header.",
+			"Missing X-Logres-Signature header.",
 		);
 	}
 	const timestamp = single(params.timestamp);
 	if (!timestamp) {
 		throw new WebhookSignatureError(
 			"missing_timestamp",
-			"Missing X-FlowCatalyst-Timestamp header.",
+			"Missing X-Logres-Timestamp header.",
 		);
 	}
 
@@ -134,7 +135,7 @@ export function verifyDeliverySignature(params: VerifyDeliverySignatureParams): 
 	if (webhookSeconds === null) {
 		throw new WebhookSignatureError(
 			"invalid_timestamp",
-			`Unparseable X-FlowCatalyst-Timestamp '${timestamp}'.`,
+			`Unparseable X-Logres-Timestamp '${timestamp}'.`,
 		);
 	}
 	const nowSeconds = Math.floor(Date.now() / 1000);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { FlowCatalystClient, usecase, CreatePushDto, TicketMinter } from "../src/index.js";
+import { LogresClient, usecase, CreatePushDto, TicketMinter } from "../src/index.js";
 import { defineApplication } from "../src/sync/definitions.js";
 import type { OutboxDriver, OutboxMessage } from "../src/outbox/index.js";
 
@@ -134,7 +134,7 @@ const SEED = "5BgJptHbkz4uIeRqgLz3Ws_38Ovwi1uCpSdyW45yMdc";
 
 async function withServer(
 	handler: (url: string, body: unknown) => unknown,
-	fn: (client: FlowCatalystClient, seen: Array<{ url: string; body: any }>) => Promise<void>,
+	fn: (client: LogresClient, seen: Array<{ url: string; body: any }>) => Promise<void>,
 ) {
 	const seen: Array<{ url: string; body: any }> = [];
 	const server: Server = createServer((req, res) => {
@@ -150,7 +150,7 @@ async function withServer(
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	const port = (server.address() as AddressInfo).port;
 	try {
-		await fn(new FlowCatalystClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t" }), seen);
+		await fn(new LogresClient({ baseUrl: `http://127.0.0.1:${port}`, accessToken: "t" }), seen);
 	} finally {
 		await new Promise<void>((r) => server.close(() => r()));
 	}

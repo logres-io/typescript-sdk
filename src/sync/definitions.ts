@@ -566,16 +566,23 @@ export function defineApplication(applicationCode: string): DefinitionSetBuilder
 	return new DefinitionSetBuilder(applicationCode);
 }
 
-/** Environment variable read by {@link defineApplicationFromEnv}. */
-export const APP_CODE_ENV = "FLOWCATALYST_APP_CODE";
+/** Primary environment variable read by {@link defineApplicationFromEnv}. */
+export const APP_CODE_ENV = "LOGRES_APP_CODE";
+
+/**
+ * Legacy fallback environment variable read by {@link defineApplicationFromEnv}
+ * when {@link APP_CODE_ENV} is unset or empty.
+ * @deprecated Use `LOGRES_APP_CODE` ({@link APP_CODE_ENV}) instead.
+ */
+export const LEGACY_APP_CODE_ENV = "FLOWCATALYST_APP_CODE";
 
 /**
  * Start building definitions for the application named by
- * `FLOWCATALYST_APP_CODE`, for apps that carry their code in the environment
- * rather than in source.
+ * `LOGRES_APP_CODE` (falling back to legacy `FLOWCATALYST_APP_CODE`),
+ * for apps that carry their code in the environment rather than in source.
  *
- * Throws when the variable is unset or empty — a missing application code
- * would otherwise surface much later as a request to
+ * Throws when neither variable is set (or both are empty) — a missing
+ * application code would otherwise surface much later as a request to
  * `/api/applications/undefined/…`.
  *
  * A codebase that owns several applications should call
@@ -584,7 +591,9 @@ export const APP_CODE_ENV = "FLOWCATALYST_APP_CODE";
  */
 export function defineApplicationFromEnv(): DefinitionSetBuilder {
 	const applicationCode =
-		typeof process !== "undefined" ? process.env?.[APP_CODE_ENV] : undefined;
+		typeof process !== "undefined"
+			? process.env?.[APP_CODE_ENV] || process.env?.[LEGACY_APP_CODE_ENV]
+			: undefined;
 	if (!applicationCode) {
 		throw new Error(
 			`${APP_CODE_ENV} is not set — pass the application code to defineApplication() instead.`,

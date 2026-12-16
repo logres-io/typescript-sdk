@@ -19,7 +19,7 @@ import type { DomainEvent } from "./domain-event.js";
 import type { Repo } from "./repo.js";
 import type { Aggregate, TxSession } from "./unit-of-work.js";
 
-const PlanKind: unique symbol = Symbol("flowcatalyst.usecase.plan");
+const PlanKind: unique symbol = Symbol("logres.usecase.plan");
 type PlanKind = typeof PlanKind;
 
 /** A push to write with the plan: built up front, or from the committed event. */

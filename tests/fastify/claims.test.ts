@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { claimsToSnapshot, type FcAccessTokenClaims } from "../../src/fastify/oidc/claims.js";
+import { claimsToSnapshot, type LogresAccessTokenClaims } from "../../src/fastify/oidc/claims.js";
 
 const base = {
 	sub: "prn_1",
@@ -19,7 +19,7 @@ const base = {
 // Go layout: tier carries the tenancy tier; scope is a permission list.
 test("Go layout: tier claim wins; permission scope is not the tier", () => {
 	const snap = claimsToSnapshot(
-		{ ...base, tier: "ANCHOR", scope: "platform:iam:portal-user:manage x:y" } as FcAccessTokenClaims,
+		{ ...base, tier: "ANCHOR", scope: "platform:iam:portal-user:manage x:y" } as LogresAccessTokenClaims,
 		"bearer",
 	);
 	assert.equal(snap.scope, "anchor");
@@ -28,14 +28,14 @@ test("Go layout: tier claim wins; permission scope is not the tier", () => {
 // The crash case the portal app hit: a permission-less identity token has
 // NO scope claim at all — must not throw, must default to least authority.
 test("absent scope + absent tier does not crash and defaults to client", () => {
-	const snap = claimsToSnapshot({ ...base } as FcAccessTokenClaims, "session");
+	const snap = claimsToSnapshot({ ...base } as LogresAccessTokenClaims, "session");
 	assert.equal(snap.scope, "client");
 });
 
 // clients:["*"] marks anchor even without a tier claim.
 test("wildcard clients implies anchor when tier is absent", () => {
 	const snap = claimsToSnapshot(
-		{ ...base, clients: ["*"] } as FcAccessTokenClaims,
+		{ ...base, clients: ["*"] } as LogresAccessTokenClaims,
 		"bearer",
 	);
 	assert.equal(snap.scope, "anchor");
@@ -44,7 +44,7 @@ test("wildcard clients implies anchor when tier is absent", () => {
 // Legacy Rust-era layout: the tier travelled in `scope`.
 test("legacy scope-as-tier still maps", () => {
 	const snap = claimsToSnapshot(
-		{ ...base, scope: "PARTNER" } as FcAccessTokenClaims,
+		{ ...base, scope: "PARTNER" } as LogresAccessTokenClaims,
 		"bearer",
 	);
 	assert.equal(snap.scope, "partner");
@@ -55,7 +55,7 @@ test("legacy scope-as-tier still maps", () => {
 test("portal claims surface as principal.portal", async () => {
 	const { mergeIdTokenAuthority } = await import("../../src/fastify/oidc/claims.js");
 	const merged = mergeIdTokenAuthority(
-		{ ...base, sub: "ptu_1" } as FcAccessTokenClaims,
+		{ ...base, sub: "ptu_1" } as LogresAccessTokenClaims,
 		{
 			...base,
 			sub: "ptu_1",
@@ -67,6 +67,6 @@ test("portal claims surface as principal.portal", async () => {
 	const snap = claimsToSnapshot(merged, "session");
 	assert.deepEqual(snap.portal, { clientId: "clt_1", appCode: "customer-portal", appId: "pta_1" });
 
-	const platform = claimsToSnapshot({ ...base } as FcAccessTokenClaims, "session");
+	const platform = claimsToSnapshot({ ...base } as LogresAccessTokenClaims, "session");
 	assert.equal(platform.portal, undefined, "non-portal logins carry no portal block");
 });

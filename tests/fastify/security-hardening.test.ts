@@ -10,7 +10,7 @@ import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import {
-	flowcatalystAuth,
+	logresAuth,
 	generateSessionSecret,
 } from "../../src/fastify/index.js";
 import { createSessionCrypto } from "../../src/fastify/crypto.js";
@@ -61,7 +61,7 @@ before(async () => {
 
 	// Plane A (encapsulated) and B (root) share ONE secret, different cookies.
 	await app.register(async (a) => {
-		await a.register(flowcatalystAuth, {
+		await a.register(logresAuth, {
 			baseUrl: issuer.baseUrl,
 			clientId: "clt_a",
 			clientSecret: "s",
@@ -72,7 +72,7 @@ before(async () => {
 			id: req.principal!.id,
 		}));
 	});
-	await app.register(flowcatalystAuth, {
+	await app.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_b",
 		clientSecret: "s",
@@ -277,7 +277,7 @@ describe("fix 3: ID token as bearer", () => {
 	});
 	it("accepted with acceptIdTokenAsBearer: true", async () => {
 		const a = Fastify({ logger: false });
-		await a.register(flowcatalystAuth, {
+		await a.register(logresAuth, {
 			baseUrl: issuer.baseUrl,
 			clientId: "clt_c",
 			clientSecret: "s",

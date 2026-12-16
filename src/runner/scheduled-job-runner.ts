@@ -5,8 +5,8 @@
  * as `targetUrl` on the job definition.
  *
  * Mount `processSigned(rawBody, headers)` — it verifies the platform's
- * HMAC signature (`X-FlowCatalyst-Signature` / `X-FlowCatalyst-Timestamp`,
- * the same scheme as webhooks) before anything runs. `process(envelope)` has
+ * HMAC signature (`X-Logres-Signature` / `X-Logres-Timestamp`,
+ * or legacy `X-FlowCatalyst-*`, the same scheme as webhooks) before anything runs. `process(envelope)` has
  * no headers to verify: it is the unverified path, kept for integrations that
  * do not configure a `signingSecret`.
  *
@@ -110,9 +110,9 @@ export type RunResult =
 
 /** Delivery signature headers, as received. */
 export interface SignedFiringHeaders {
-	/** `X-FlowCatalyst-Signature` */
+	/** `X-Logres-Signature` (or legacy `X-FlowCatalyst-Signature`) */
 	signature?: string | string[] | null;
-	/** `X-FlowCatalyst-Timestamp` */
+	/** `X-Logres-Timestamp` (or legacy `X-FlowCatalyst-Timestamp`) */
 	timestamp?: string | string[] | null;
 }
 
@@ -167,7 +167,7 @@ export class ScheduledJobRunner {
 	async process(envelope: unknown): Promise<RunResult> {
 		if (this.secretOptionSet) {
 			return unauthorized(
-				"A signingSecret is configured: firings must be verified — call processSigned(rawBody, headers) with the raw request body and the X-FlowCatalyst-Signature / X-FlowCatalyst-Timestamp headers.",
+				"A signingSecret is configured: firings must be verified — call processSigned(rawBody, headers) with the raw request body and the X-Logres-Signature / X-Logres-Timestamp headers.",
 			);
 		}
 		if (this.requireSignature) {
@@ -227,7 +227,7 @@ export class ScheduledJobRunner {
 		if (this.warnedUnverified) return;
 		this.warnedUnverified = true;
 		console.warn(
-			"[flowcatalyst] scheduled-job firings are NOT being signature-verified: anyone who can reach the route can trigger handlers. Pass signingSecret in RunnerOptions and mount processSigned(rawBody, headers).",
+			"[logres] scheduled-job firings are NOT being signature-verified: anyone who can reach the route can trigger handlers. Pass signingSecret in RunnerOptions and mount processSigned(rawBody, headers).",
 		);
 	}
 
@@ -268,7 +268,7 @@ export class ScheduledJobRunner {
 				) {
 					this.warnedNoOpLock = true;
 					console.warn(
-						`[flowcatalyst] scheduled job '${envelope.jobCode}' wants overlap protection (concurrent: false) but the runner has no real LockProvider — overlapping fires will NOT be blocked. Pass a RedisLockProvider/PgLockProvider in RunnerOptions.lockProvider.`,
+						`[logres] scheduled job '${envelope.jobCode}' wants overlap protection (concurrent: false) but the runner has no real LockProvider — overlapping fires will NOT be blocked. Pass a RedisLockProvider/PgLockProvider in RunnerOptions.lockProvider.`,
 					);
 				}
 				lock = await this.lockProvider.acquire(

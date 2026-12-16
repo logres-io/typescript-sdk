@@ -25,7 +25,7 @@ export class ExecutionContext extends Context.Service<
 		readonly principalId: string;
 		readonly initiatedAt: Date;
 	}
->()("@flowcatalyst/ExecutionContext") {}
+>()("@logres/ExecutionContext") {}
 
 export class UnitOfWork extends Context.Service<
 	UnitOfWork,
@@ -57,4 +57,4 @@ export class UnitOfWork extends Context.Service<
 			command: unknown,
 		) => Effect.Effect<Sealed<E>, InfrastructureError>;
 	}
->()("@flowcatalyst/UnitOfWork") {}
+>()("@logres/UnitOfWork") {}

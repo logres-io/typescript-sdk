@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient, type SdkError } from "../src/index.js";
+import { LogresClient, type SdkError } from "../src/index.js";
 
 // The retry rule (client.ts, `request`): a request is sent again only when
 // that is safe. GET/HEAD/OPTIONS/PUT/DELETE and the POSTs a wrapper marks
@@ -51,7 +51,7 @@ async function platform(steps: Step[], port = 0): Promise<Platform> {
 }
 
 function client(baseUrl: string, opts: { retryAttempts?: number; timeout?: number } = {}) {
-	return new FlowCatalystClient({
+	return new LogresClient({
 		baseUrl,
 		accessToken: "test-token",
 		retryAttempts: opts.retryAttempts ?? 3,
@@ -162,7 +162,7 @@ test("provisioning answered 502 is sent once; the scripted 409 is never requeste
 	await withPlatform(
 		[gateway(502), { status: 409, body: { error: "ALREADY_PROVISIONED", message: "already provisioned" } }],
 		async (p) => {
-			const c = new FlowCatalystClient({ baseUrl: p.url, accessToken: "test-token" }); // default retries
+			const c = new LogresClient({ baseUrl: p.url, accessToken: "test-token" }); // default retries
 			const res = await c.applications().provisionServiceAccount("app_1");
 			assert.ok(res.isErr());
 			const e = outcomeUnknown(res._unsafeUnwrapErr());
@@ -228,7 +228,7 @@ test("a POST that could not connect is retried", async () => {
 	const probe = await platform([]);
 	const port = Number(new URL(probe.url).port);
 	await probe.close();
-	const c = new FlowCatalystClient({
+	const c = new LogresClient({
 		baseUrl: `http://127.0.0.1:${port}`,
 		accessToken: "test-token",
 		retryAttempts: 3,

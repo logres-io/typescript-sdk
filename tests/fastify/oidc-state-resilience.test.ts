@@ -12,7 +12,7 @@ import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import {
-	flowcatalystAuth,
+	logresAuth,
 	generateSessionSecret,
 	createSessionCrypto,
 } from "../../src/fastify/index.js";
@@ -38,7 +38,7 @@ before(async () => {
 	issuer = await startMockIssuer();
 
 	app = Fastify({ logger: false });
-	await app.register(flowcatalystAuth, {
+	await app.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_app",
 		clientSecret: "sec_app",
@@ -50,7 +50,7 @@ before(async () => {
 	base = `http://127.0.0.1:${addr.port}`;
 
 	canonicalApp = Fastify({ logger: false });
-	await canonicalApp.register(flowcatalystAuth, {
+	await canonicalApp.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_app",
 		clientSecret: "sec_app",

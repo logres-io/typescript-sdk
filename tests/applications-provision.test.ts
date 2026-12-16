@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 // The platform's answer to POST /api/applications/{id}/provision-service-account
 // (docs/wire-contract.md, "Application service-account provisioning").
@@ -27,7 +27,7 @@ test("provisionServiceAccount POSTs the provisioning path and returns the platfo
 	await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
 	const port = (server.address() as AddressInfo).port;
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: `http://127.0.0.1:${port}`,
 			accessToken: "test-token",
 			retryAttempts: 0,

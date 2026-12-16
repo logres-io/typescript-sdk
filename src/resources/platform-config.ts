@@ -11,7 +11,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import type {
 	ConfigListResponse,
 	ConfigResponse,
@@ -107,9 +107,9 @@ function query(scope?: PlatformConfigScope): { clientId: string } | undefined {
 }
 
 export class PlatformConfigResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

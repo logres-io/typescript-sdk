@@ -7,7 +7,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import * as sdk from "../generated/sdk.gen.js";
 import type {
 	ListAuditLogsData,
@@ -29,9 +29,9 @@ export type AuditLogsForPrincipalResponse = AuditLogsByPrincipalResponse;
  * Audit logs resource for querying audit history.
  */
 export class AuditLogsResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

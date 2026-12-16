@@ -15,7 +15,7 @@
  * Deliberately NOT a global hook: it adds no onRequest/preHandler of its own,
  * only runs on routes that use `app.fcField.require()`, and never touches
  * `request.principal` (the OIDC/bearer plane's principal). It is safe next to
- * (and inside the same app as) `flowcatalystAuth`, including a root-context
+ * (and inside the same app as) `logresAuth`, including a root-context
  * (fp()-wrapped) registration of it.
  *
  * The signed URL is `publicBaseUrl` + the request path. The Host header is
@@ -110,5 +110,5 @@ const fieldAuthImpl: FastifyPluginAsync<FieldAuthOptions> = async (
 
 export const fieldAuth = fp(fieldAuthImpl, {
 	fastify: "5.x",
-	name: "@flowcatalyst/sdk/fastify-field",
+	name: "@logres/sdk/fastify-field",
 });

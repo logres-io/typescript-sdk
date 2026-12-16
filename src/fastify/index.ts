@@ -1,14 +1,14 @@
 /**
- * `@flowcatalyst/sdk/fastify` — drop-in OIDC + Bearer auth for Fastify apps.
+ * `@logres/sdk/fastify` — drop-in OIDC + Bearer auth for Fastify apps.
  *
  * Quick start:
  *
  *   import Fastify from "fastify";
  *   import {
- *     flowcatalystAuth,
+ *     logresAuth,
  *     defineRbac,
  *     generateSessionSecret,
- *   } from "@flowcatalyst/sdk/fastify";
+ *   } from "@logres/sdk/fastify";
  *
  *   const app = Fastify();
  *
@@ -17,10 +17,10 @@
  *     .role("operant:viewer").grants("operant:read")
  *     .build();
  *
- *   await app.register(flowcatalystAuth, {
+ *   await app.register(logresAuth, {
  *     baseUrl: "https://platform.example.com",
- *     clientId: process.env.FC_CLIENT_ID!,
- *     clientSecret: process.env.FC_CLIENT_SECRET!,
+ *     clientId: process.env.LOGRES_CLIENT_ID!,
+ *     clientSecret: process.env.LOGRES_CLIENT_SECRET!,
  *     cookie: { secret: process.env.SESSION_SECRET! },  // 32B base64url; use generateSessionSecret()
  *     rbac,
  *   });
@@ -55,10 +55,12 @@
  *   });
  */
 
-export { flowcatalystAuth } from "./plugin.js";
+export { logresAuth, flowcatalystAuth } from "./plugin.js";
 export { fieldAuth } from "./field.js";
 export type { FieldAuthOptions, FieldAuthDecorator } from "./field.js";
 export type {
+	LogresAuthOptions,
+	LogresAuthDecorator,
 	FlowcatalystAuthOptions,
 	FlowcatalystAuthDecorator,
 } from "./plugin.js";

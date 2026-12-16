@@ -17,14 +17,14 @@ import { strict as assert } from "node:assert";
 import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import {
-	flowcatalystAuth,
+	logresAuth,
 	defineRbac,
 	generateSessionSecret,
 } from "../../src/fastify/index.js";
 import { mergeIdTokenAuthority } from "../../src/fastify/oidc/claims.js";
 import type {
-	FcAccessTokenClaims,
-	FcIdTokenClaims,
+	LogresAccessTokenClaims,
+	LogresIdTokenClaims,
 } from "../../src/fastify/oidc/claims.js";
 import { startMockIssuer, type MockIssuer } from "./mock-issuer.js";
 
@@ -38,7 +38,7 @@ before(async () => {
 	issuer = await startMockIssuer();
 
 	app = Fastify({ logger: false });
-	await app.register(flowcatalystAuth, {
+	await app.register(logresAuth, {
 		baseUrl: issuer.baseUrl,
 		clientId: CLIENT_ID,
 		clientSecret: "secret_router",
@@ -187,13 +187,13 @@ describe("mergeIdTokenAuthority", () => {
 		clients: [],
 		roles: [],
 		applications: [],
-	} as unknown as FcAccessTokenClaims;
+	} as unknown as LogresAccessTokenClaims;
 
 	it("keeps the access token's name when the ID token omits it", () => {
 		const merged = mergeIdTokenAuthority(access, {
 			sub: "prn_1",
 			roles: ["a"],
-		} as unknown as FcIdTokenClaims);
+		} as unknown as LogresIdTokenClaims);
 		assert.equal(merged.name, "From Access Token");
 		assert.deepEqual(merged.roles, ["a"]);
 	});
@@ -203,7 +203,7 @@ describe("mergeIdTokenAuthority", () => {
 			sub: "prn_1",
 			tier: "ANCHOR",
 			email: "u@example.com",
-		} as unknown as FcIdTokenClaims);
+		} as unknown as LogresIdTokenClaims);
 		assert.equal(merged.tier, "ANCHOR");
 		assert.equal(merged.email, "u@example.com");
 	});
@@ -213,7 +213,7 @@ describe("mergeIdTokenAuthority", () => {
 			() =>
 				mergeIdTokenAuthority(access, {
 					sub: "prn_2",
-				} as unknown as FcIdTokenClaims),
+				} as unknown as LogresIdTokenClaims),
 			/subject/,
 		);
 	});

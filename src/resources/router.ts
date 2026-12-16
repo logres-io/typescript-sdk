@@ -10,7 +10,7 @@
 import { ResultAsync, errAsync, okAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
 import { mapHttpStatusToError, httpError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 
 export interface InPipelineDetail {
 	messageId: string;
@@ -38,9 +38,9 @@ export type InPipelineBatchResponse = Record<string, boolean>;
 export const IN_PIPELINE_CHECK_BATCH_LIMIT = 5000;
 
 export class RouterResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

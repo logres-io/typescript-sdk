@@ -1,5 +1,5 @@
 /**
- * Two flowcatalystAuth registrations in one app — the client-portal shape:
+ * Two logresAuth registrations in one app — the client-portal shape:
  * an encapsulated "portal" plane registered first, and a root-context
  * (fastify-plugin-wrapped) "management" plane registered second, each with
  * its own session cookie.
@@ -18,7 +18,7 @@ import { after, before, describe, it } from "node:test";
 import Fastify, { type FastifyInstance } from "fastify";
 import fp from "fastify-plugin";
 import {
-	flowcatalystAuth,
+	logresAuth,
 	generateSessionSecret,
 } from "../../src/fastify/index.js";
 import { startMockIssuer, type MockIssuer } from "./mock-issuer.js";
@@ -35,7 +35,7 @@ before(async () => {
 
 	// Portal plane: plain register (encapsulated context), registered FIRST.
 	await app.register(async (portalApp) => {
-		await portalApp.register(flowcatalystAuth, {
+		await portalApp.register(logresAuth, {
 			baseUrl: issuer.baseUrl,
 			clientId: "clt_portal",
 			clientSecret: "secret_portal",
@@ -55,7 +55,7 @@ before(async () => {
 
 	// Management plane: fp()-wrapped (root context), registered SECOND — its
 	// onRequest hook therefore runs on the portal routes above too.
-	await app.register(fp(flowcatalystAuth), {
+	await app.register(fp(logresAuth), {
 		baseUrl: issuer.baseUrl,
 		clientId: "clt_mgmt",
 		clientSecret: "secret_mgmt",

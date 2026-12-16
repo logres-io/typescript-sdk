@@ -7,7 +7,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import * as sdk from "../generated/sdk.gen.js";
 import type { IntrospectFieldTokenResponse } from "../generated/types.gen.js";
 
@@ -18,9 +18,9 @@ import type { IntrospectFieldTokenResponse } from "../generated/types.gen.js";
 export type FieldTokenIntrospection = IntrospectFieldTokenResponse;
 
 export class FieldTokensResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

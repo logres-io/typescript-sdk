@@ -1,9 +1,9 @@
 /**
- * Fastify plugin that wires FlowCatalyst OIDC + Bearer authentication into
+ * Fastify plugin that wires Logres OIDC + Bearer authentication into
  * an app. See `./index.ts` for the README-grade usage example.
  *
  * Responsibilities:
- *  - Verify Bearer tokens (Authorization header) against FC's JWKS.
+ *  - Verify Bearer tokens (Authorization header) against Logres's JWKS.
  *  - Run the OIDC authorization-code/PKCE flow for browser callers, storing
  *    an encrypted session via the configured {@link SessionStore}.
  *  - Build a {@link Principal} (identical shape regardless of mechanism)
@@ -13,7 +13,7 @@
  *
  * Things the plugin deliberately does NOT do:
  *  - Custom per-app post-auth logic. Add a Fastify `preHandler` AFTER
- *    `app.register(flowcatalystAuth)` if you want to enrich the principal
+ *    `app.register(logresAuth)` if you want to enrich the principal
  *    or perform custom checks. Example in the README.
  */
 
@@ -38,7 +38,7 @@ import {
 	createOidcClient,
 	type OidcEndpoints,
 } from "./oidc/discovery.js";
-import { claimsToSnapshot, type FcAccessTokenClaims } from "./oidc/claims.js";
+import { claimsToSnapshot, type LogresAccessTokenClaims } from "./oidc/claims.js";
 import { buildPrincipal, type Principal } from "./principal.js";
 import type { RbacCatalogue } from "./rbac.js";
 import { createSessionCrypto } from "./crypto.js";
@@ -55,8 +55,8 @@ import { makeGuard, type GuardContext } from "./guards.js";
  * `clientSecret`, and `cookie.secret` — everything else has sensible
  * defaults documented inline below.
  */
-export interface FlowcatalystAuthOptions {
-	/** FlowCatalyst platform base URL, e.g. `https://platform.example.com`. */
+export interface LogresAuthOptions {
+	/** Logres platform base URL, e.g. `https://platform.example.com`. */
 	baseUrl: string;
 	/** OAuth client id (confidential web client registered at FC). */
 	clientId: string;
@@ -93,7 +93,7 @@ export interface FlowcatalystAuthOptions {
 	allowedLogoutRedirectOrigins?: string[];
 	/**
 	 * Portal mode: this app is a PORTAL for a client's customers, so logins
-	 * enter through FlowCatalyst's portal identity plane
+	 * enter through Logres's portal identity plane
 	 * (`{baseUrl}/portal/authorize`) — a separate end-user population from
 	 * platform users, no platform SSO reuse, and no refresh tokens. Requires
 	 * the OAuth client's portal owner client to be set. The callback and
@@ -102,7 +102,7 @@ export interface FlowcatalystAuthOptions {
 	 */
 	portal?: boolean;
 	/**
-	 * Branded sign-in: the FlowCatalyst client identifier (URL-safe slug, e.g.
+	 * Branded sign-in: the Logres client identifier (URL-safe slug, e.g.
 	 * `"acme"`) whose login branding the sign-in pages should wear — logo,
 	 * colours, brand name and footer, as configured under Clients → Login
 	 * Branding. A per-request `?client=` on the login route overrides this.
@@ -147,16 +147,19 @@ export interface FlowcatalystAuthOptions {
 	publicBaseUrl?: string;
 }
 
+/** @deprecated Use {@link LogresAuthOptions} instead. */
+export type FlowcatalystAuthOptions = LogresAuthOptions;
+
 declare module "fastify" {
 	interface FastifyRequest {
 		principal?: Principal;
 	}
 	interface FastifyInstance {
-		fc: FlowcatalystAuthDecorator;
+		fc: LogresAuthDecorator;
 	}
 }
 
-export interface FlowcatalystAuthDecorator {
+export interface LogresAuthDecorator {
 	requireSession(): preHandlerHookHandler;
 	requireBearer(): preHandlerHookHandler;
 	requireAuth(): preHandlerHookHandler;
@@ -167,6 +170,9 @@ export interface FlowcatalystAuthDecorator {
 		opts?: { redirectTo?: string },
 	): Promise<void>;
 }
+
+/** @deprecated Use {@link LogresAuthDecorator} instead. */
+export type FlowcatalystAuthDecorator = LogresAuthDecorator;
 
 const DEFAULT_LOGIN = "/auth/login";
 const DEFAULT_CALLBACK = "/auth/callback";
@@ -182,7 +188,7 @@ const MAX_PENDING_STATES = 5;
 const LOGIN_HINT_MAX_AGE = 60 * 60 * 24 * 30; // 30d
 const REFRESH_LEEWAY_MS = 60_000;
 
-const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
+const logresAuthImpl: FastifyPluginAsync<LogresAuthOptions> =
 	async (fastify, opts) => {
 		await ensureCookiePlugin(fastify);
 
@@ -288,7 +294,7 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 
 		fastify.addHook("onRequest", async (req, reply) => {
 			// First plane to authenticate the request wins. One app may register
-			// flowcatalystAuth twice (a root-context management plane plus an
+			// logresAuth twice (a root-context management plane plus an
 			// encapsulated portal plane); root-context hooks run on EVERY route,
 			// so without this guard the later-running instance clobbers a
 			// principal the route's own plane already resolved — e.g. an admin's
@@ -479,7 +485,7 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			return reply.redirect(isSafeLocalPath(bag.returnTo) ? bag.returnTo : "/");
 		});
 
-		const logout: FlowcatalystAuthDecorator["logout"] = async (
+		const logout: LogresAuthDecorator["logout"] = async (
 			req,
 			reply,
 			logoutOpts,
@@ -506,7 +512,7 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			loginPath: routes.login,
 			returnToQueryParam: returnToParam,
 		};
-		const decorator: FlowcatalystAuthDecorator = {
+		const decorator: LogresAuthDecorator = {
 			requireSession: () => makeGuard("session", guardCtx),
 			requireBearer: () => makeGuard("bearer", guardCtx),
 			requireAuth: () => makeGuard("any", guardCtx),
@@ -520,10 +526,13 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
  * and the registered `/auth/*` routes escape the encapsulation boundary
  * and are visible to the parent scope.
  */
-export const flowcatalystAuth = fp(flowcatalystAuthImpl, {
+export const logresAuth = fp(logresAuthImpl, {
 	fastify: "5.x",
-	name: "@flowcatalyst/sdk/fastify",
+	name: "@logres/sdk/fastify",
 });
+
+/** @deprecated Use {@link logresAuth} instead. */
+export const flowcatalystAuth = logresAuth;
 
 // ───────────────────────── helpers ─────────────────────────
 
@@ -556,7 +565,7 @@ async function verifyBearer(opts: {
 		const endpoints = await opts.oidc.endpoints();
 		const verified = await endpoints.verify(opts.token);
 		if (!opts.acceptIdTokenAsBearer) assertNotIdTokenShaped(verified);
-		const claims = verified as FcAccessTokenClaims;
+		const claims = verified as LogresAccessTokenClaims;
 		return buildPrincipal({
 			snapshot: {
 				...claimsToSnapshot(claims, "bearer"),
@@ -603,7 +612,7 @@ async function tryRefresh(opts: {
 	}
 }
 
-function resolveCookieAttrs(c: FlowcatalystAuthOptions["cookie"]): CookieAttrs {
+function resolveCookieAttrs(c: LogresAuthOptions["cookie"]): CookieAttrs {
 	return {
 		path: c.path ?? "/",
 		...(c.domain ? { domain: c.domain } : {}),

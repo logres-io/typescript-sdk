@@ -1,6 +1,6 @@
 /**
  * Principal — the authenticated identity available on every request after
- * the {@link flowcatalystAuth} plugin runs.
+ * the {@link logresAuth} plugin runs.
  *
  * Built identically for both session (cookie) and Bearer (API) callers so
  * route code never has to branch on auth mechanism.

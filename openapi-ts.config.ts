@@ -1,8 +1,8 @@
 import { defineConfig } from "@hey-api/openapi-ts";
 
 // Default to the snapshotted JSON spec (refreshed by `just regen-sdks`).
-// FC_API_PORT lets you override the live port (defaults to 8080, matching fcdev).
-const livePort = process.env.FC_API_PORT ?? "8080";
+// LOGRES_API_PORT (or legacy FC_API_PORT) lets you override the live port (defaults to 8080, matching logres).
+const livePort = process.env.LOGRES_API_PORT ?? process.env.FC_API_PORT ?? "8080";
 const openApiInput =
 	process.env.OPENAPI_LIVE === "true"
 		? `http://localhost:${livePort}/q/openapi`

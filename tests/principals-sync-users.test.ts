@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 
 // The application-less user sync posts to /api/principals/sync (NO appCode) and
 // carries each user's pre-hashed password verbatim under `passwordHash`.
@@ -28,7 +28,7 @@ test("syncUsers posts to /api/principals/sync with passwordHash and no appCode",
 	const port = (server.address() as AddressInfo).port;
 
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: `http://127.0.0.1:${port}`,
 			accessToken: "test-token",
 		});

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
 	APP_CODE_ENV,
+	LEGACY_APP_CODE_ENV,
 	defineApplication,
 	defineApplicationFromEnv,
 } from "../src/sync/definitions.js";
@@ -16,36 +17,66 @@ test("defineApplication takes the application code directly", () => {
 	assert.equal(set.applicationCode, "orders");
 });
 
-test("defineApplicationFromEnv inherits the code from the environment", () => {
-	const previous = process.env[APP_CODE_ENV];
-	process.env[APP_CODE_ENV] = "measurement";
-	try {
-		const set = defineApplicationFromEnv().build();
-		assert.equal(set.applicationCode, "measurement");
-	} finally {
-		if (previous === undefined) {
-			delete process.env[APP_CODE_ENV];
+function withEnv(
+	overrides: Record<string, string | undefined>,
+	fn: () => void,
+): void {
+	const saved: Record<string, string | undefined> = {};
+	for (const key of Object.keys(overrides)) {
+		saved[key] = process.env[key];
+		const val = overrides[key];
+		if (val === undefined) {
+			delete process.env[key];
 		} else {
-			process.env[APP_CODE_ENV] = previous;
+			process.env[key] = val;
 		}
 	}
+	try {
+		fn();
+	} finally {
+		for (const [key, val] of Object.entries(saved)) {
+			if (val === undefined) {
+				delete process.env[key];
+			} else {
+				process.env[key] = val;
+			}
+		}
+	}
+}
+
+test("APP_CODE_ENV is LOGRES_APP_CODE and LEGACY_APP_CODE_ENV is FLOWCATALYST_APP_CODE", () => {
+	assert.equal(APP_CODE_ENV, "LOGRES_APP_CODE");
+	assert.equal(LEGACY_APP_CODE_ENV, "FLOWCATALYST_APP_CODE");
+});
+
+test("defineApplicationFromEnv reads LOGRES_APP_CODE", () => {
+	withEnv({ [APP_CODE_ENV]: "measurement", [LEGACY_APP_CODE_ENV]: undefined }, () => {
+		const set = defineApplicationFromEnv().build();
+		assert.equal(set.applicationCode, "measurement");
+	});
+});
+
+test("defineApplicationFromEnv falls back to legacy FLOWCATALYST_APP_CODE when LOGRES_APP_CODE is unset", () => {
+	withEnv({ [APP_CODE_ENV]: undefined, [LEGACY_APP_CODE_ENV]: "legacy-app" }, () => {
+		const set = defineApplicationFromEnv().build();
+		assert.equal(set.applicationCode, "legacy-app");
+	});
+});
+
+test("defineApplicationFromEnv prefers LOGRES_APP_CODE over legacy FLOWCATALYST_APP_CODE", () => {
+	withEnv({ [APP_CODE_ENV]: "canonical-app", [LEGACY_APP_CODE_ENV]: "legacy-app" }, () => {
+		const set = defineApplicationFromEnv().build();
+		assert.equal(set.applicationCode, "canonical-app");
+	});
 });
 
 // A missing code must fail loudly here rather than becoming a request to
 // /api/applications/undefined/... much later.
-test("defineApplicationFromEnv throws when the variable is unset or empty", () => {
-	const previous = process.env[APP_CODE_ENV];
-	try {
-		delete process.env[APP_CODE_ENV];
+test("defineApplicationFromEnv throws when both variables are unset or empty", () => {
+	withEnv({ [APP_CODE_ENV]: undefined, [LEGACY_APP_CODE_ENV]: undefined }, () => {
 		assert.throws(() => defineApplicationFromEnv(), new RegExp(APP_CODE_ENV));
-
-		process.env[APP_CODE_ENV] = "";
+	});
+	withEnv({ [APP_CODE_ENV]: "", [LEGACY_APP_CODE_ENV]: "" }, () => {
 		assert.throws(() => defineApplicationFromEnv(), new RegExp(APP_CODE_ENV));
-	} finally {
-		if (previous === undefined) {
-			delete process.env[APP_CODE_ENV];
-		} else {
-			process.env[APP_CODE_ENV] = previous;
-		}
-	}
+	});
 });

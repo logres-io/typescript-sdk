@@ -1,7 +1,7 @@
 /**
- * FlowCatalyst SDK Client
+ * Logres SDK Client
  *
- * Main client for interacting with the FlowCatalyst platform.
+ * Main client for interacting with the Logres platform.
  * Uses neverthrow for typed error handling.
  */
 
@@ -73,7 +73,7 @@ export interface ClientCredentialsConfig extends TokenManagerConfig {
  * Use this when you already have a user access token (e.g., from login).
  */
 export interface UserTokenConfig {
-	/** Base URL of the FlowCatalyst API */
+	/** Base URL of the Logres API */
 	baseUrl: string;
 	/**
 	 * Access token or a function that returns the current access token.
@@ -93,10 +93,13 @@ export interface UserTokenConfig {
 	routerBaseUrl?: string;
 }
 
-export type FlowCatalystConfig = ClientCredentialsConfig | UserTokenConfig;
+export type LogresConfig = ClientCredentialsConfig | UserTokenConfig;
+
+/** @deprecated Use {@link LogresConfig} instead. */
+export type FlowCatalystConfig = LogresConfig;
 
 function isUserTokenConfig(
-	config: FlowCatalystConfig,
+	config: LogresConfig,
 ): config is UserTokenConfig {
 	return "accessToken" in config;
 }
@@ -112,7 +115,7 @@ type ResolvedConfig = {
 type TokenProvider = () => Promise<string>;
 
 /**
- * Per-call options of {@link FlowCatalystClient.request}.
+ * Per-call options of {@link LogresClient.request}.
  */
 export interface RequestOptions {
 	/**
@@ -174,14 +177,14 @@ function connectionNotMade(e: unknown): boolean {
 }
 
 /**
- * Main FlowCatalyst SDK client.
+ * Main Logres SDK client.
  *
  * @example
  * ```typescript
- * import { FlowCatalystClient } from '@flowcatalyst/sdk';
+ * import { LogresClient } from '@logres/sdk';
  *
- * const client = new FlowCatalystClient({
- *   baseUrl: 'https://your-instance.flowcatalyst.io',
+ * const client = new LogresClient({
+ *   baseUrl: 'https://your-instance.logres.io',
  *   clientId: 'your_client_id',
  *   clientSecret: 'your_client_secret',
  * });
@@ -194,7 +197,7 @@ function connectionNotMade(e: unknown): boolean {
  * );
  * ```
  */
-export class FlowCatalystClient {
+export class LogresClient {
 	private readonly httpClient: Client;
 	private readonly tokenManager: OidcTokenManager | null;
 	private readonly tokenProvider: TokenProvider | null;
@@ -224,7 +227,7 @@ export class FlowCatalystClient {
 	private _fieldPolicies?: FieldPoliciesResource;
 	private _fieldTokens?: FieldTokensResource;
 
-	constructor(config: FlowCatalystConfig) {
+	constructor(config: LogresConfig) {
 		this.config = {
 			timeout: config.timeout ?? 30000,
 			retryAttempts: config.retryAttempts ?? 3,
@@ -664,3 +667,8 @@ export class FlowCatalystClient {
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 }
+
+/** @deprecated Use {@link LogresClient} instead. */
+export const FlowCatalystClient = LogresClient;
+/** @deprecated Use {@link LogresClient} instead. */
+export type FlowCatalystClient = LogresClient;

@@ -6,7 +6,7 @@
 
 import type { ResultAsync } from "neverthrow";
 import type { SdkError } from "../errors.js";
-import type { FlowCatalystClient } from "../client.js";
+import type { LogresClient } from "../client.js";
 import * as sdk from "../generated/sdk.gen.js";
 import type {
 	ListRolesResponse,
@@ -37,9 +37,9 @@ export type SyncRolesResponse = SyncRolesResponseType;
  * Roles resource for managing role-based access control.
  */
 export class RolesResource {
-	private readonly client: FlowCatalystClient;
+	private readonly client: LogresClient;
 
-	constructor(client: FlowCatalystClient) {
+	constructor(client: LogresClient) {
 		this.client = client;
 	}
 

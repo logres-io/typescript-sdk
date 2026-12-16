@@ -1,5 +1,5 @@
 /**
- * Shape of FlowCatalyst token claims, and the mapping to a principal.
+ * Shape of Logres token claims, and the mapping to a principal.
  *
  * Source of truth: the Go platform's
  * `internal/platform/auth/authservice` — `AccessTokenClaims` and
@@ -29,7 +29,7 @@
 import type { JWTPayload } from "jose";
 import type { PrincipalScope, PrincipalSnapshot, PrincipalType } from "../principal.js";
 
-export interface FcAccessTokenClaims extends JWTPayload {
+export interface LogresAccessTokenClaims extends JWTPayload {
 	sub: string;
 	iss: string;
 	aud: string | string[];
@@ -64,21 +64,24 @@ export interface FcAccessTokenClaims extends JWTPayload {
 	 * removed in a future platform release.
 	 */
 	all_applications?: boolean;
-	/** Copied from the ID token on portal-plane logins (see FcIdTokenClaims). */
+	/** Copied from the ID token on portal-plane logins (see LogresIdTokenClaims). */
 	portal_client_id?: string;
 	portal_app_code?: string;
 	portal_app_id?: string;
 }
 
+/** @deprecated Use {@link LogresAccessTokenClaims} instead. */
+export type FcAccessTokenClaims = LogresAccessTokenClaims;
+
 /**
- * Shape of FlowCatalyst ID-token claims — the identity proof addressed to
+ * Shape of Logres ID-token claims — the identity proof addressed to
  * this relying party. `roles`, `applications` and `clients` are always
  * emitted (possibly empty) and are the authoritative copy for an interactive
  * login; `name` and `email` are optional here (the access token always
  * carries `name`). It carries no `scope`: permission scopes belong to the
  * API plane, not to an identity proof.
  */
-export interface FcIdTokenClaims extends JWTPayload {
+export interface LogresIdTokenClaims extends JWTPayload {
 	sub: string;
 	iss: string;
 	aud: string | string[];
@@ -90,7 +93,7 @@ export interface FcIdTokenClaims extends JWTPayload {
 	email?: string;
 	clients?: string[];
 	roles?: string[];
-	/** See {@link FcAccessTokenClaims.applications}. */
+	/** See {@link LogresAccessTokenClaims.applications}. */
 	applications?: string[];
 	/**
 	 * @deprecated Read `"*"` in {@link applications} instead — removal is
@@ -114,6 +117,9 @@ export interface FcIdTokenClaims extends JWTPayload {
 	portal_app_id?: string;
 }
 
+/** @deprecated Use {@link LogresIdTokenClaims} instead. */
+export type FcIdTokenClaims = LogresIdTokenClaims;
+
 /**
  * Overlay an interactive login's ID-token authority onto its access-token
  * identity, yielding the claims the principal should be built from.
@@ -129,9 +135,9 @@ export interface FcIdTokenClaims extends JWTPayload {
  * come from the same login and neither can be trusted.
  */
 export function mergeIdTokenAuthority(
-	access: FcAccessTokenClaims,
-	id: FcIdTokenClaims,
-): FcAccessTokenClaims {
+	access: LogresAccessTokenClaims,
+	id: LogresIdTokenClaims,
+): LogresAccessTokenClaims {
 	if (access.sub !== id.sub) {
 		throw new Error(
 			"OIDC token mismatch: id_token subject differs from access_token subject",
@@ -155,7 +161,7 @@ export function mergeIdTokenAuthority(
 const TIERS = new Set(["ANCHOR", "PARTNER", "CLIENT"]);
 
 export function claimsToSnapshot(
-	claims: FcAccessTokenClaims,
+	claims: LogresAccessTokenClaims,
 	mechanism: "session" | "bearer",
 ): Omit<PrincipalSnapshot, "sessionData"> {
 	// Tier: the platform's `tier` claim; fall back to a legacy

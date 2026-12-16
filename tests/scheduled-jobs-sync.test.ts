@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { FlowCatalystClient } from "../src/index.js";
+import { LogresClient } from "../src/index.js";
 import { defineApplication } from "../src/sync/definitions.js";
 
 // Scheduled-job sync takes one `clientId` per HTTP call (not per job), so jobs
@@ -31,7 +31,7 @@ test("syncScheduledJobs posts clientId at the top level, not inside job objects"
 	const port = (server.address() as AddressInfo).port;
 
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: `http://127.0.0.1:${port}`,
 			accessToken: "test-token",
 		});
@@ -96,7 +96,7 @@ test("syncScheduledJobs issues one request per distinct clientId and sums result
 	const port = (server.address() as AddressInfo).port;
 
 	try {
-		const client = new FlowCatalystClient({
+		const client = new LogresClient({
 			baseUrl: `http://127.0.0.1:${port}`,
 			accessToken: "test-token",
 		});
