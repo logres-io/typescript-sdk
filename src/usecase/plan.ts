@@ -23,36 +23,40 @@ const PlanKind: unique symbol = Symbol("flowcatalyst.usecase.plan");
 type PlanKind = typeof PlanKind;
 
 /** A push to write with the plan: built up front, or from the committed event. */
-export type PlannedPush<E extends DomainEvent> =
+export type PlannedPush<E extends DomainEvent = DomainEvent> =
 	| CreatePushDto
 	| ((event: E) => CreatePushDto);
 
-interface SavePlan<E extends DomainEvent> {
-	readonly pushes?: ReadonlyArray<PlannedPush<E>>;
-	readonly [PlanKind]: "save";
-	readonly aggregate: Aggregate;
-	readonly repo: Repo<Aggregate>;
-	readonly event: E;
+type PlanStep =
+	| {
+			readonly kind: "save";
+			readonly aggregate: Aggregate;
+			readonly repo: Repo<Aggregate>;
+			readonly event: DomainEvent;
+	  }
+	| {
+			readonly kind: "delete";
+			readonly aggregate: Aggregate;
+			readonly repo: Repo<Aggregate>;
+			readonly event: DomainEvent;
+	  }
+	| {
+			readonly kind: "emit";
+			readonly event: DomainEvent;
+	  };
+
+interface BoundPush {
+	readonly event: DomainEvent;
+	readonly push: PlannedPush<DomainEvent>;
 }
 
-interface DeletePlan<E extends DomainEvent> {
-	readonly pushes?: ReadonlyArray<PlannedPush<E>>;
-	readonly [PlanKind]: "delete";
-	readonly aggregate: Aggregate;
-	readonly repo: Repo<Aggregate>;
+export interface Plan<E extends DomainEvent = DomainEvent> {
+	readonly [PlanKind]: "plan";
+	/** The primary result event returned when this plan commits. */
 	readonly event: E;
+	readonly steps: ReadonlyArray<PlanStep>;
+	readonly pushes?: ReadonlyArray<BoundPush>;
 }
-
-interface EmitPlan<E extends DomainEvent> {
-	readonly pushes?: ReadonlyArray<PlannedPush<E>>;
-	readonly [PlanKind]: "emit";
-	readonly event: E;
-}
-
-export type Plan<E extends DomainEvent> =
-	| SavePlan<E>
-	| DeletePlan<E>
-	| EmitPlan<E>;
 
 export const Plan = {
 	/** Plan an aggregate upsert with its domain event (create / update). */
@@ -62,10 +66,16 @@ export const Plan = {
 		event: E,
 	): Plan<E> {
 		return {
-			[PlanKind]: "save",
-			aggregate,
-			repo: repo as unknown as Repo<Aggregate>,
+			[PlanKind]: "plan",
 			event,
+			steps: [
+				{
+					kind: "save",
+					aggregate,
+					repo: repo as unknown as Repo<Aggregate>,
+					event,
+				},
+			],
 		};
 	},
 
@@ -76,16 +86,102 @@ export const Plan = {
 		event: E,
 	): Plan<E> {
 		return {
-			[PlanKind]: "delete",
-			aggregate,
-			repo: repo as unknown as Repo<Aggregate>,
+			[PlanKind]: "plan",
 			event,
+			steps: [
+				{
+					kind: "delete",
+					aggregate,
+					repo: repo as unknown as Repo<Aggregate>,
+					event,
+				},
+			],
 		};
 	},
 
 	/** Plan a domain event with no aggregate change (e.g. UserLoggedIn). */
 	emit<E extends DomainEvent>(event: E): Plan<E> {
-		return { [PlanKind]: "emit", event };
+		return {
+			[PlanKind]: "plan",
+			event,
+			steps: [{ kind: "emit", event }],
+		};
+	},
+
+	/** Append another aggregate save + event to an existing plan (immutable). */
+	andSave<A extends Aggregate, E extends DomainEvent>(
+		plan: Plan<E>,
+		aggregate: A,
+		repo: Repo<A>,
+		event: DomainEvent,
+	): Plan<E> {
+		return {
+			...plan,
+			steps: [
+				...plan.steps,
+				{
+					kind: "save",
+					aggregate,
+					repo: repo as unknown as Repo<Aggregate>,
+					event,
+				},
+			],
+		};
+	},
+
+	/** Append another aggregate delete + event to an existing plan (immutable). */
+	andDelete<A extends Aggregate, E extends DomainEvent>(
+		plan: Plan<E>,
+		aggregate: A,
+		repo: Repo<A>,
+		event: DomainEvent,
+	): Plan<E> {
+		return {
+			...plan,
+			steps: [
+				...plan.steps,
+				{
+					kind: "delete",
+					aggregate,
+					repo: repo as unknown as Repo<Aggregate>,
+					event,
+				},
+			],
+		};
+	},
+
+	/** Append another domain event to an existing plan (immutable). */
+	andEmit<E extends DomainEvent>(plan: Plan<E>, event: DomainEvent): Plan<E> {
+		return {
+			...plan,
+			steps: [...plan.steps, { kind: "emit", event }],
+		};
+	},
+
+	/**
+	 * Merge one or more other plans into `plan` in order, so all aggregate writes,
+	 * events, and pushes commit atomically in a single transaction returning
+	 * `plan.event`. Neither `plan` nor any merged plan is mutated.
+	 */
+	merge<E extends DomainEvent>(
+		plan: Plan<E>,
+		...others: ReadonlyArray<Plan<DomainEvent> | null | undefined>
+	): Plan<E> {
+		const steps: PlanStep[] = [...plan.steps];
+		const pushes: BoundPush[] = [...(plan.pushes ?? [])];
+		for (const other of others) {
+			if (!other) continue;
+			steps.push(...other.steps);
+			if (other.pushes) pushes.push(...other.pushes);
+		}
+		return pushes.length > 0
+			? { ...plan, steps, pushes }
+			: { ...plan, steps };
+	},
+
+	/** Return the plan's primary event (before commit). */
+	event<E extends DomainEvent>(plan: Plan<E>): E {
+		return plan.event;
 	},
 
 	/**
@@ -106,7 +202,14 @@ export const Plan = {
 		plan: Plan<E>,
 		...pushes: Array<PlannedPush<E>>
 	): Plan<E> {
-		return { ...plan, pushes: [...(plan.pushes ?? []), ...pushes] } as Plan<E>;
+		const bound: BoundPush[] = pushes.map((push) => ({
+			event: plan.event,
+			push: push as PlannedPush<DomainEvent>,
+		}));
+		return {
+			...plan,
+			pushes: [...(plan.pushes ?? []), ...bound],
+		};
 	},
 };
 
@@ -127,38 +230,51 @@ export async function applyPlan<E extends DomainEvent>(
 	plan: Plan<E>,
 	command: unknown,
 ): Promise<Result<E>> {
-	const committed = await commitPlan(session, plan, command);
-	if (!plan.pushes || plan.pushes.length === 0) return committed;
-	if (!Result.isSuccess(committed)) return committed;
-	// The push rows join the transaction the event was written in. A failure
+	let primaryResult: Result<E> | undefined;
+	for (let i = 0; i < plan.steps.length; i++) {
+		const step = plan.steps[i]!;
+		const res = await commitStep(session, step, command);
+		if (!Result.isSuccess(res)) {
+			return res as Result<E>;
+		}
+		if (i === 0) {
+			primaryResult = res as Result<E>;
+		}
+	}
+	if (!primaryResult) {
+		return Result.failure<E>(
+			UseCaseError.infrastructure("EMPTY_PLAN", "plan has no steps"),
+		);
+	}
+	if (!plan.pushes || plan.pushes.length === 0) return primaryResult;
+	// The push rows join the transaction the events were written in. A failure
 	// here fails the plan; `run` then rolls the whole transaction back.
-	const failure = await writePlannedPushes(session, plan.pushes, committed.value);
-	return failure ?? committed;
+	const failure = await writePlannedPushes<E>(session, plan.pushes);
+	return failure ?? primaryResult;
 }
 
-function commitPlan<E extends DomainEvent>(
+function commitStep(
 	session: TxSession,
-	plan: Plan<E>,
+	step: PlanStep,
 	command: unknown,
-): Promise<Result<E>> {
-	switch (plan[PlanKind]) {
+): Promise<Result<DomainEvent>> {
+	switch (step.kind) {
 		case "save":
-			return session.commit(plan.event, command, () =>
-				session.withTx((tx) => plan.repo.persist(plan.aggregate, tx)),
+			return session.commit(step.event, command, () =>
+				session.withTx((tx) => step.repo.persist(step.aggregate, tx)),
 			);
 		case "delete":
-			return session.commit(plan.event, command, () =>
-				session.withTx((tx) => plan.repo.delete(plan.aggregate, tx)),
+			return session.commit(step.event, command, () =>
+				session.withTx((tx) => step.repo.delete(step.aggregate, tx)),
 			);
 		case "emit":
-			return session.emitEvent(plan.event, command);
+			return session.emitEvent(step.event, command);
 	}
 }
 
 async function writePlannedPushes<E extends DomainEvent>(
 	session: TxSession,
-	pushes: ReadonlyArray<PlannedPush<E>>,
-	committed: E,
+	pushes: ReadonlyArray<BoundPush>,
 ): Promise<Result<E> | null> {
 	if (!session.emitPush) {
 		return Result.failure<E>(
@@ -169,8 +285,10 @@ async function writePlannedPushes<E extends DomainEvent>(
 		);
 	}
 	try {
-		for (const p of pushes) {
-			await session.emitPush(typeof p === "function" ? p(committed) : p);
+		for (const item of pushes) {
+			const dto =
+				typeof item.push === "function" ? item.push(item.event) : item.push;
+			await session.emitPush(dto);
 		}
 		return null;
 	} catch (err) {

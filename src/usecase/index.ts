@@ -47,8 +47,8 @@ export {
 } from "./unit-of-work.js";
 
 // The use-case envelope (the supported authoring API).
-export { type Operation, run, publicAuthorize } from "./operation.js";
-export { Plan } from "./plan.js";
+export { type Operation, run, plan, planAuthorized, publicAuthorize } from "./operation.js";
+export { Plan, isPlan } from "./plan.js";
 export { type Repo } from "./repo.js";
 
 export {

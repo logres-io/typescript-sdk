@@ -107,3 +107,60 @@ export async function run<TCommand extends Command, TEvent extends DomainEvent>(
 
 	return uow.run<TEvent>((session) => applyPlan(session, outcome as Plan<TEvent>, command));
 }
+
+/**
+ * Plan an operation without opening or committing a transaction: runs
+ * `validate → execute`, returning the sealed {@link Plan} or a {@link UseCaseError}.
+ * Use inside an authorized composite command to combine multiple operations
+ * via `Plan.merge(...)` so `run` commits everything in a single transaction.
+ *
+ * The outer command owns coarse authorization; use {@link planAuthorized} to
+ * also run `op.authorize`.
+ */
+export async function plan<TCommand extends Command, TEvent extends DomainEvent>(
+	op: Operation<TCommand, TEvent>,
+	command: TCommand,
+	context: ExecutionContext,
+): Promise<Plan<TEvent> | UseCaseError> {
+	return planPhases(op, command, context, false);
+}
+
+/**
+ * Plan an operation without opening or committing a transaction, running
+ * `validate → authorize → execute` and returning the sealed {@link Plan} or a
+ * {@link UseCaseError}.
+ */
+export async function planAuthorized<TCommand extends Command, TEvent extends DomainEvent>(
+	op: Operation<TCommand, TEvent>,
+	command: TCommand,
+	context: ExecutionContext,
+): Promise<Plan<TEvent> | UseCaseError> {
+	return planPhases(op, command, context, true);
+}
+
+async function planPhases<TCommand extends Command, TEvent extends DomainEvent>(
+	op: Operation<TCommand, TEvent>,
+	command: TCommand,
+	context: ExecutionContext,
+	runAuthorize: boolean,
+): Promise<Plan<TEvent> | UseCaseError> {
+	if (op.validate) {
+		const err = op.validate(command);
+		if (err) return err;
+	}
+	if (runAuthorize) {
+		const authErr = op.authorize(command, context);
+		if (authErr) return authErr;
+	}
+	try {
+		const outcome = await op.execute(command, context);
+		if (!isPlan<TEvent>(outcome)) {
+			return outcome;
+		}
+		return outcome;
+	} catch (err) {
+		if (UseCaseError.isUseCaseError(err)) return err;
+		const message = err instanceof Error ? err.message : String(err);
+		return UseCaseError.infrastructure("EXECUTE_FAILED", message, { cause: message });
+	}
+}

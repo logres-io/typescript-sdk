@@ -286,3 +286,97 @@ test("run: linkage codes are omitted from the payload when not configured", asyn
 	assert.equal(ap.applicationCode, undefined);
 	assert.equal(ap.clientCode, undefined);
 });
+
+test("plan + Plan.merge: composes multiple operations in one atomic transaction", async () => {
+	const driver = new MemoryDriver();
+	const repo = new MemoryOrderRepo();
+	const uow = usecase.OutboxUnitOfWork.fromDriver(driver, "cli_test");
+
+	const createSub = (id: string, requireAdmin: boolean): usecase.Operation<PlaceOrderCommand, OrderPlaced> => ({
+		name: `Create-${id}`,
+		validate(cmd) {
+			return cmd.totalCents > 0
+				? null
+				: usecase.UseCaseError.validation("TOTAL_INVALID", "positive");
+		},
+		authorize() {
+			return requireAdmin
+				? usecase.UseCaseError.authorization("ADMIN_ONLY", "admin required")
+				: null;
+		},
+		async execute(cmd, context) {
+			const order: Order = { id, totalCents: cmd.totalCents };
+			return usecase.Plan.save(order, repo, new OrderPlaced(context, { orderId: id, totalCents: cmd.totalCents }));
+		},
+	});
+
+	const firstOp = createSub("ord_1", false);
+	const secondOp = createSub("ord_2", true); // standalone authorize denies; outer command authorizes
+
+	const composite: usecase.Operation<PlaceOrderCommand, OrderPlaced> = {
+		name: "CreatePair",
+		authorize: usecase.publicAuthorize,
+		async execute(cmd, context) {
+			const p1 = await usecase.plan(firstOp, cmd, context);
+			if (!usecase.isPlan(p1)) return p1;
+			// Enrich step 2 using step 1's planned event before any transaction opens
+			const p2 = await usecase.plan(secondOp, { totalCents: p1.event.data.totalCents * 2 }, context);
+			if (!usecase.isPlan(p2)) return p2;
+			return usecase.Plan.merge(p1, p2);
+		},
+	};
+
+	const result = await usecase.run(uow, composite, { totalCents: 500 }, ctx());
+	assert.ok(usecase.Result.isSuccess(result), "expected success");
+	assert.equal(result.value.data.orderId, "ord_1");
+	assert.deepEqual(
+		repo.saved.map((o) => [o.id, o.totalCents]),
+		[
+			["ord_1", 500],
+			["ord_2", 1000],
+		],
+	);
+	assert.equal(driver.committed.filter((m) => m.type === "EVENT").length, 2);
+
+	// planAuthorized enforces the sub-operation's standalone authorize
+	const denied = await usecase.planAuthorized(secondOp, { totalCents: 100 }, ctx());
+	assert.equal(usecase.isPlan(denied), false);
+	assert.equal((denied as usecase.UseCaseError).code, "ADMIN_ONLY");
+});
+
+test("Plan.merge: rolls back all merged steps if commit fails mid-plan", async () => {
+	const driver = new MemoryDriver();
+	const repo = new MemoryOrderRepo();
+	const uow = usecase.OutboxUnitOfWork.fromDriver(driver, "cli_test");
+
+	let eventCount = 0;
+	const origInsert = driver.insert.bind(driver);
+	driver.insert = async (msg, tx) => {
+		if (msg.type === "EVENT" && ++eventCount === 2) {
+			throw new Error("second event failed");
+		}
+		return origInsert(msg, tx);
+	};
+
+	const op: usecase.Operation<PlaceOrderCommand, OrderPlaced> = {
+		name: "TwoSteps",
+		authorize: usecase.publicAuthorize,
+		async execute(cmd, context) {
+			const e1 = new OrderPlaced(context, { orderId: "ord_a", totalCents: cmd.totalCents });
+			const e2 = new OrderPlaced(context, { orderId: "ord_b", totalCents: cmd.totalCents });
+			return usecase.Plan.save({ id: "ord_a", totalCents: cmd.totalCents }, repo, e1)
+				? usecase.Plan.andSave(
+						usecase.Plan.save({ id: "ord_a", totalCents: cmd.totalCents }, repo, e1),
+						{ id: "ord_b", totalCents: cmd.totalCents },
+						repo,
+						e2,
+					)
+				: usecase.Plan.emit(e1);
+		},
+	};
+
+	const result = await usecase.run(uow, op, { totalCents: 100 }, ctx());
+	assert.ok(usecase.Result.isFailure(result));
+	assert.equal(repo.saved.length, 0, "both aggregate saves rolled back");
+	assert.equal(driver.committed.length, 0, "both events rolled back");
+});
