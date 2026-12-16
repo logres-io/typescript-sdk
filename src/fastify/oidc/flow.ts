@@ -18,6 +18,7 @@ export interface AuthCodeBag {
 	state: string;
 	codeVerifier: string;
 	returnTo: string;
+	createdAt?: number;
 }
 
 export function generateAuthCodeBag(returnTo: string): AuthCodeBag {
@@ -25,6 +26,7 @@ export function generateAuthCodeBag(returnTo: string): AuthCodeBag {
 		state: randomB64u(STATE_LENGTH),
 		codeVerifier: randomB64u(PKCE_LENGTH),
 		returnTo,
+		createdAt: Date.now(),
 	};
 }
 

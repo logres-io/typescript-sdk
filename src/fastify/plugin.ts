@@ -31,6 +31,7 @@ import {
 	exchangeCode,
 	generateAuthCodeBag,
 	refreshAccessToken,
+	type AuthCodeBag,
 } from "./oidc/flow.js";
 import {
 	assertNotIdTokenShaped,
@@ -175,6 +176,9 @@ const STATE_COOKIE_NAME = "fc_oauth_state";
 const DEFAULT_RETURN_TO_PARAM = "returnTo";
 const DEFAULT_SCOPE = "openid profile email";
 const DEFAULT_MAX_AGE = 60 * 60 * 8; // 8h
+const STATE_TTL_SECONDS = 600;
+const STATE_TTL_MS = STATE_TTL_SECONDS * 1000;
+const MAX_PENDING_STATES = 5;
 const LOGIN_HINT_MAX_AGE = 60 * 60 * 24 * 30; // 30d
 const REFRESH_LEEWAY_MS = 60_000;
 
@@ -217,11 +221,13 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 				: {}),
 		});
 
-		// State cookie attrs — same security posture, scoped to /auth + short-lived.
+		// State cookie attrs — same security posture, scoped to the common prefix
+		// of login + callback so login() can append to concurrent attempts and
+		// callback() can verify and consume only the matching attempt.
 		const stateCookieAttrs: CookieAttrs = {
 			...cookieAttrs,
-			path: routes.callback,
-			maxAge: 600,
+			path: commonPathPrefix(routes.login, routes.callback),
+			maxAge: STATE_TTL_SECONDS,
 		};
 		const stateCrypto = new CookieSessionStore({
 			cookieName: STATE_COOKIE_NAME,
@@ -344,6 +350,25 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 		// ─── Routes ─────────────────────────────────────────────────────
 		fastify.get(routes.login, async (req, reply) => {
 			const query = req.query as Record<string, string | undefined>;
+			const redirectUri = resolveCallbackUrl(req, opts.publicBaseUrl, routes.callback);
+
+			// If the browser hit login on a secondary host that differs from
+			// the configured publicBaseUrl callback host, bounce to login on
+			// the callback host BEFORE creating state so the state cookie is
+			// written on the same host that will receive the callback.
+			if (opts.publicBaseUrl) {
+				const canonicalLogin = redirectToCallbackHostIfNeeded(
+					req,
+					redirectUri,
+					routes.login,
+					query,
+					returnToParam,
+				);
+				if (canonicalLogin) {
+					return reply.redirect(canonicalLogin);
+				}
+			}
+
 			const returnTo = sanitizeReturnTo(query[returnToParam]);
 			const bag = generateAuthCodeBag(returnTo);
 			const endpoints = await oidc.endpoints();
@@ -359,14 +384,18 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			const url = await buildAuthorizeUrl({
 				endpoints,
 				clientId: opts.clientId,
-				redirectUri: resolveCallbackUrl(req, opts.publicBaseUrl, routes.callback),
+				redirectUri,
 				scope,
 				bag,
 				...(prompt ? { prompt } : {}),
 				...(loginHint ? { loginHint } : {}),
 				...(client ? { client } : {}),
 			});
-			await stateCrypto.write(reply, bagToSession(bag));
+			const now = Date.now();
+			const existing = await stateCrypto.read<StateSessionData>(req);
+			const pending = extractPendingBags(existing, now).live;
+			pending[bag.state] = bag;
+			await stateCrypto.write(reply, bagsToSession(capPendingBags(pending)));
 			return reply.redirect(url);
 		});
 
@@ -374,16 +403,52 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 			const query = req.query as Record<string, string | undefined>;
 			const code = query["code"];
 			const state = query["state"];
-			const stateSession = await stateCrypto.read<{ bag: ReturnType<typeof generateAuthCodeBag> }>(
-				req,
-			);
-			await stateCrypto.clear(req, reply);
-			if (!code || !state || !stateSession || stateSession.principal.id !== OAUTH_STATE_PRINCIPAL_ID) {
+			const redirectUri = resolveCallbackUrl(req, opts.publicBaseUrl, routes.callback);
+			const now = Date.now();
+			const stateSession = await stateCrypto.read<StateSessionData>(req);
+			const { live, expired } = extractPendingBags(stateSession, now);
+
+			if (state && Object.prototype.hasOwnProperty.call(expired, state)) {
+				// Consume only the expired attempt (preserving any live siblings).
+				if (Object.keys(live).length > 0) {
+					await stateCrypto.write(reply, bagsToSession(live));
+				} else {
+					await stateCrypto.clear(req, reply);
+				}
+				req.log.warn(
+					{
+						requestHost: extractRequestHostname(req),
+						redirectUriHost: extractUrlHostname(redirectUri),
+						sessionAuthenticated: Boolean(req.principal),
+					},
+					"OIDC state expired",
+				);
+				return reply.code(400).send({ error: "session_expired" });
+			}
+
+			const bag = state && Object.prototype.hasOwnProperty.call(live, state) ? live[state] : undefined;
+			if (!code || !state || !bag) {
+				// Never clear fc_oauth_state on mismatch: a stale or foreign
+				// callback must not kill another live sign-in attempt.
+				req.log.warn(
+					{
+						requestHost: extractRequestHostname(req),
+						redirectUriHost: extractUrlHostname(redirectUri),
+						sessionAuthenticated: Boolean(req.principal),
+						pendingStateCount: Object.keys(live).length,
+						stateReceived: Boolean(state),
+					},
+					"OIDC state mismatch",
+				);
 				return reply.code(400).send({ error: "invalid_oauth_state" });
 			}
-			const bag = (stateSession.sessionData as { bag: ReturnType<typeof generateAuthCodeBag> }).bag;
-			if (bag.state !== state) {
-				return reply.code(400).send({ error: "invalid_oauth_state" });
+
+			// Consume only the matched attempt; keep any sibling in-flight attempts.
+			delete live[state];
+			if (Object.keys(live).length > 0) {
+				await stateCrypto.write(reply, bagsToSession(live));
+			} else {
+				await stateCrypto.clear(req, reply);
 			}
 
 			const endpoints = await oidc.endpoints();
@@ -391,7 +456,7 @@ const flowcatalystAuthImpl: FastifyPluginAsync<FlowcatalystAuthOptions> =
 				endpoints,
 				clientId: opts.clientId,
 				clientSecret: opts.clientSecret,
-				redirectUri: resolveCallbackUrl(req, opts.publicBaseUrl, routes.callback),
+				redirectUri,
 				code,
 				codeVerifier: bag.codeVerifier,
 			});
@@ -643,13 +708,136 @@ export function resolveLogoutRedirect(
 	return sanitizeReturnTo(target) === "/" && target !== "/" ? "/" : target;
 }
 
+interface StateSessionData extends Record<string, unknown> {
+	bags?: Record<string, AuthCodeBag>;
+	/** Legacy single-slot format kept read-only for rolling upgrades. */
+	bag?: AuthCodeBag;
+}
+
+/**
+ * Compute the longest slash-aligned directory prefix shared by two route paths
+ * (e.g. `/auth/login` + `/auth/callback` → `/auth`; `/login` + `/callback` → `/`).
+ */
+function commonPathPrefix(a: string, b: string): string {
+	const segA = a.split("/").filter(Boolean);
+	const segB = b.split("/").filter(Boolean);
+	const common: string[] = [];
+	const limit = Math.min(segA.length - 1, segB.length - 1);
+	for (let i = 0; i < limit; i++) {
+		if (segA[i] !== segB[i]) break;
+		common.push(segA[i]!);
+	}
+	return common.length > 0 ? `/${common.join("/")}` : "/";
+}
+
+function extractRequestHostname(req: FastifyRequest): string {
+	const raw =
+		(req.headers["x-forwarded-host"] as string | undefined) ??
+		req.headers["host"];
+	if (!raw) return "";
+	const first = raw.split(",")[0]?.trim() ?? "";
+	if (!first) return "";
+	try {
+		return new URL(`http://${first}`).hostname.toLowerCase();
+	} catch {
+		return first.toLowerCase();
+	}
+}
+
+function extractUrlHostname(rawUrl: string): string {
+	try {
+		return new URL(rawUrl).hostname.toLowerCase();
+	} catch {
+		return "";
+	}
+}
+
+function redirectToCallbackHostIfNeeded(
+	req: FastifyRequest,
+	callbackUrl: string,
+	loginPath: string,
+	query: Record<string, string | undefined>,
+	returnToParam: string,
+): string | null {
+	let parsed: URL;
+	try {
+		parsed = new URL(callbackUrl);
+	} catch {
+		return null;
+	}
+	const callbackHost = parsed.hostname.toLowerCase();
+	const requestHost = extractRequestHostname(req);
+	if (!callbackHost || !requestHost || callbackHost === requestHost) {
+		return null;
+	}
+	const params = new URLSearchParams();
+	const forwardKeys = [returnToParam, "prompt", "provider", "client", "login_hint"];
+	for (const key of forwardKeys) {
+		const val = query[key];
+		if (typeof val === "string" && val.length > 0) {
+			params.set(key, val);
+		}
+	}
+	const qs = params.toString();
+	return `${parsed.origin}${loginPath}${qs ? `?${qs}` : ""}`;
+}
+
+function isBagExpired(bag: AuthCodeBag, now: number): boolean {
+	return typeof bag.createdAt === "number" && now - bag.createdAt > STATE_TTL_MS;
+}
+
+function extractPendingBags(
+	session: SessionPayload<StateSessionData> | null,
+	now: number,
+): { live: Record<string, AuthCodeBag>; expired: Record<string, AuthCodeBag> } {
+	const live: Record<string, AuthCodeBag> = {};
+	const expired: Record<string, AuthCodeBag> = {};
+	if (!session || session.principal.id !== OAUTH_STATE_PRINCIPAL_ID) {
+		return { live, expired };
+	}
+	const data = session.sessionData;
+	if (data?.bags && typeof data.bags === "object") {
+		for (const [k, entry] of Object.entries(data.bags)) {
+			if (!entry || typeof entry.state !== "string" || entry.state !== k) continue;
+			if (isBagExpired(entry, now)) {
+				expired[k] = entry;
+			} else {
+				live[k] = entry;
+			}
+		}
+	}
+	if (data?.bag && typeof data.bag.state === "string" && data.bag.state.length > 0) {
+		const k = data.bag.state;
+		if (!Object.prototype.hasOwnProperty.call(live, k) && !Object.prototype.hasOwnProperty.call(expired, k)) {
+			if (isBagExpired(data.bag, now)) {
+				expired[k] = data.bag;
+			} else {
+				live[k] = data.bag;
+			}
+		}
+	}
+	return { live, expired };
+}
+
+function capPendingBags(bags: Record<string, AuthCodeBag>): Record<string, AuthCodeBag> {
+	const entries = Object.entries(bags);
+	if (entries.length <= MAX_PENDING_STATES) return bags;
+	entries.sort(([, a], [, b]) => (a.createdAt ?? 0) - (b.createdAt ?? 0));
+	const kept = entries.slice(-MAX_PENDING_STATES);
+	const out: Record<string, AuthCodeBag> = {};
+	for (const [k, v] of kept) {
+		out[k] = v;
+	}
+	return out;
+}
+
 /**
  * State stash uses CookieSessionStore by abusing the `principal.id` field
  * as a discriminator. Cheap and avoids a second crypto helper.
  */
-function bagToSession(
-	bag: ReturnType<typeof generateAuthCodeBag>,
-): SessionPayload<{ bag: ReturnType<typeof generateAuthCodeBag> }> {
+function bagsToSession(
+	bags: Record<string, AuthCodeBag>,
+): SessionPayload<StateSessionData> {
 	return {
 		principal: {
 			id: OAUTH_STATE_PRINCIPAL_ID,
@@ -665,7 +853,7 @@ function bagToSession(
 			allApplications: false,
 		},
 		tokens: { accessToken: "", accessTokenExpiresAt: 0 },
-		sessionData: { bag },
-		expiresAt: Date.now() + 600_000,
+		sessionData: { bags },
+		expiresAt: Date.now() + STATE_TTL_MS,
 	};
 }
