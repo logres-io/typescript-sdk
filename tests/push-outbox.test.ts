@@ -11,9 +11,10 @@ import {
 } from "../src/outbox/drivers/pg-outbox-driver.js";
 import type { OutboxDriver, OutboxMessage } from "../src/outbox/types.js";
 
-// The shared vector (pinned copy of the framework's conformance/outbox/outbox-push.json, which
-// the Go SDK pins as well): each case is the context, the clock, the pushes and the rows read
-// back; invalidPushes are builder inputs and the refusal code.
+// The shared vector (pinned copy of the Go SDK's outbox-push.json, which is authoritative for the
+// SDKs; it no longer carries a deduplicationId on EVENT rows, so it differs from the framework's
+// copy): each case is the context, the clock, the pushes and the rows read back; invalidPushes
+// are builder inputs and the refusal code.
 const vectorPath = fileURLToPath(new URL("./fixtures/push/outbox-push.json", import.meta.url));
 const vector = JSON.parse(readFileSync(vectorPath, "utf8")) as {
 	cases: Array<{

@@ -26,6 +26,18 @@ export interface DomainEvent {
 	readonly principalId: string;
 	readonly messageGroup: string;
 
+	/**
+	 * Optional: opt in to value deduplication. The event id already makes a
+	 * resend the same event, so most events leave this out. Set it only when
+	 * the same business fact may be produced twice under different ids (a
+	 * webhook delivered twice, an import run again), e.g.
+	 * `order-shipped:${orderId}`: the platform drops a second event with the
+	 * same deduplication id for the same client and the same application (the
+	 * event type's first segment) stored in the last 7 days. Left out, empty
+	 * or blank means none. A plain property or a getter both work.
+	 */
+	readonly deduplicationId?: string;
+
 	/** JSON-serialized data payload (domain-specific fields). */
 	toDataJson(): string;
 }

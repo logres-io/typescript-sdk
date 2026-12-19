@@ -8,10 +8,18 @@ import { CreateEventDto } from "../src/outbox/create-event-dto.js";
 import { PLATFORM_CLIENT_CODE } from "../src/outbox/create-push-dto.js";
 import { OutboxManager } from "../src/outbox/outbox-manager.js";
 import type { OutboxDriver, OutboxMessage } from "../src/outbox/types.js";
+import { Effect } from "effect";
+import { OutboxUnitOfWork as EffectOutboxUnitOfWork, UnitOfWork } from "../src/effect/usecase/index.js";
+import { BaseDomainEvent, DomainEvent } from "../src/usecase/domain-event.js";
+import type { DomainEvent as DomainEventType } from "../src/usecase/domain-event.js";
+import { ExecutionContext } from "../src/usecase/execution-context.js";
+import { OutboxUnitOfWork } from "../src/usecase/outbox-unit-of-work.js";
+import { Result } from "../src/usecase/result.js";
 
-// The Go SDK's copy of the shared outbox vector (the TypeScript SDK reads it in place; the
-// framework's conformance/outbox/outbox.json is the same file). Its EVENT rows carry the
-// deduplicationId the SDK must write: the event's id, which is the row id.
+// The Go SDK's copy of the shared outbox vector (the TypeScript SDK reads it in place). That copy
+// is authoritative for the SDKs: its EVENT rows carry no deduplicationId (the outbox processor
+// sends the row id as the event's id, so a resend is the same event without one), so it differs
+// from the framework's conformance/outbox/outbox.json, which still carries one.
 const vectorPath = fileURLToPath(
 	new URL("../../../pkg/fcsdk/outbox/testdata/conformance/outbox.json", import.meta.url),
 );
@@ -74,19 +82,19 @@ describe("outbox.json EVENT rows", () => {
 			const want = c.rows.filter((r) => r.type === "EVENT");
 			assert.equal(want.length, c.events.length);
 			c.events.forEach((ev, i) => {
-				// The row id the vector pins is the event id; the default dedup id is that row id.
+				// The row id the vector pins is the event id; it does not become a dedup id.
 				const got = JSON.stringify(build(ev, c.context).toPayload(ev.eventId));
 				assert.equal(got, want[i]!.payloadText);
-				// An explicit value is written as given.
-				const explicit = build(ev, c.context).withDeduplicationId(ev.eventId);
-				assert.equal(JSON.stringify(explicit.toPayload("another-row")), want[i]!.payloadText);
+				// An empty deduplication id means none.
+				const blank = build(ev, c.context).withDeduplicationId("");
+				assert.equal(JSON.stringify(blank.toPayload("another-row")), want[i]!.payloadText);
 			});
 		});
 	}
 });
 
 describe("deduplicationId", () => {
-	test("defaults to the row id, so the stored payload is stable across a resend", async () => {
+	test("none is written by default", async () => {
 		const driver = new RecordingDriver();
 		const outbox = new OutboxManager(driver, "cli_1");
 		const id = await outbox.createEvent(CreateEventDto.create("shop:sales:order:placed", { a: 1 }));
@@ -97,26 +105,22 @@ describe("deduplicationId", () => {
 		const ids = [id, id2!, id3!];
 		driver.rows.forEach((row, i) => {
 			assert.equal(row.id, ids[i]);
-			// Reading the row again (a resend) yields the same deduplicationId.
-			assert.equal(JSON.parse(row.payload).deduplicationId, row.id);
-			assert.equal(JSON.parse(row.payload).deduplicationId, JSON.parse(row.payload).deduplicationId);
+			assert.equal("deduplicationId" in JSON.parse(row.payload), false, row.payload);
 		});
 		assert.equal(new Set(ids).size, 3, "two identical events are two rows, not one");
+		assert.equal(CreateEventDto.create("shop:sales:order:placed", {}).toPayload().deduplicationId, undefined);
 	});
 
-	test("an explicit value wins; a blank one does not", async () => {
+	test("an explicit value is written as given; empty and blank mean none", async () => {
 		const driver = new RecordingDriver();
 		const outbox = new OutboxManager(driver, "cli_1");
-		const base = CreateEventDto.create("shop:sales:order:placed", {});
-		await outbox.createEvent(base.withDeduplicationId("mine"));
+		const base = CreateEventDto.create("shop:sales:order:shipped", {});
+		await outbox.createEvent(base.withDeduplicationId("order-shipped:o1"));
+		await outbox.createEvent(base.withDeduplicationId(""));
 		await outbox.createEvent(base.withDeduplicationId("  "));
-		assert.equal(JSON.parse(driver.rows[0]!.payload).deduplicationId, "mine");
-		assert.equal(JSON.parse(driver.rows[1]!.payload).deduplicationId, driver.rows[1]!.id);
-	});
-
-	test("toPayload() with no row id omits it when none is set", () => {
-		const p = CreateEventDto.create("shop:sales:order:placed", {}).toPayload();
-		assert.equal(p.deduplicationId, undefined);
+		assert.equal(JSON.parse(driver.rows[0]!.payload).deduplicationId, "order-shipped:o1");
+		assert.equal("deduplicationId" in JSON.parse(driver.rows[1]!.payload), false);
+		assert.equal("deduplicationId" in JSON.parse(driver.rows[2]!.payload), false);
 	});
 });
 
@@ -130,4 +134,76 @@ describe("clientCode", () => {
 		assert.equal(audit.withClientCode(PLATFORM_CLIENT_CODE).toPayload().clientCode, undefined);
 		assert.equal(audit.withClientCode("acme").toPayload().clientCode, "acme");
 	});
+});
+
+// ─── The domain event's own deduplicationId, through both units of work ─────
+
+class OrderShipped extends BaseDomainEvent<{ orderId: string }> {
+	constructor(data: { orderId: string }) {
+		super(
+			{
+				eventType: "shop:orders:order:shipped",
+				specVersion: "1.0",
+				source: "shop:orders",
+				subject: DomainEvent.subject("orders", "order", data.orderId),
+				messageGroup: DomainEvent.messageGroup("orders", "order", data.orderId),
+			},
+			ExecutionContext.create("prn_test"),
+			data,
+		);
+	}
+}
+
+class OrderShippedOnce extends OrderShipped {
+	readonly deduplicationId: string;
+
+	constructor(data: { orderId: string }, deduplicationId: string) {
+		super(data);
+		this.deduplicationId = deduplicationId;
+	}
+}
+
+class OrderShippedViaGetter extends OrderShipped {
+	get deduplicationId(): string {
+		return `order-shipped:${this.getData().orderId}`;
+	}
+}
+
+const hookCases: Array<{ name: string; event: () => DomainEventType; want: string | undefined }> = [
+	{ name: "a value is written as given", event: () => new OrderShippedOnce({ orderId: "o1" }, "order-shipped:o1"), want: "order-shipped:o1" },
+	{ name: "a getter works too", event: () => new OrderShippedViaGetter({ orderId: "o2" }), want: "order-shipped:o2" },
+	{ name: "empty means none", event: () => new OrderShippedOnce({ orderId: "o3" }, ""), want: undefined },
+	{ name: "blank means none", event: () => new OrderShippedOnce({ orderId: "o4" }, "   "), want: undefined },
+	{ name: "an event without one writes none", event: () => new OrderShipped({ orderId: "o5" }), want: undefined },
+];
+
+const writtenDedup = (driver: RecordingDriver): string | undefined => {
+	assert.equal(driver.rows.length, 1);
+	return JSON.parse(driver.rows[0]!.payload).deduplicationId;
+};
+
+describe("domain event deduplicationId — OutboxUnitOfWork", () => {
+	for (const c of hookCases) {
+		test(c.name, async () => {
+			const driver = new RecordingDriver();
+			const result = await OutboxUnitOfWork.fromDriver(driver, "cli_1").emitEvent(c.event(), {});
+			assert.ok(Result.isSuccess(result));
+			assert.equal(writtenDedup(driver), c.want);
+		});
+	}
+});
+
+describe("domain event deduplicationId — Effect OutboxUnitOfWork", () => {
+	for (const c of hookCases) {
+		test(c.name, async () => {
+			const driver = new RecordingDriver();
+			await Effect.runPromise(
+				Effect.gen(function* () {
+					const uow = yield* UnitOfWork;
+					return yield* uow.emitEvent(c.event(), {});
+				}).pipe(Effect.provide(EffectOutboxUnitOfWork.layerFromDriver(driver, "cli_1"))),
+			);
+			assert.equal(writtenDedup(driver), c.want);
+		});
+	}
 });

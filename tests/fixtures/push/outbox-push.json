@@ -55,7 +55,7 @@
       "status" : 0,
       "retry_count" : 0,
       "client_id" : "acme",
-      "payload_size" : 281,
+      "payload_size" : 247,
       "headers" : null,
       "error_message" : null,
       "created_at" : "2026-10-08T10:15:33.000000Z",
@@ -70,11 +70,10 @@
           "reason" : "duplicate"
         },
         "correlationId" : "corr-5",
-        "deduplicationId" : "0ABCDEFGHJKMT",
         "messageGroup" : "sales:order:ord_2",
         "clientCode" : "acme"
       },
-      "payloadText" : "{\"specVersion\":\"1.0\",\"type\":\"shop:sales:order:cancelled\",\"source\":\"shop:sales\",\"subject\":\"sales.order.ord_2\",\"data\":\"{\\\"orderId\\\":\\\"ord_2\\\",\\\"reason\\\":\\\"duplicate\\\"}\",\"correlationId\":\"corr-5\",\"deduplicationId\":\"0ABCDEFGHJKMT\",\"messageGroup\":\"sales:order:ord_2\",\"clientCode\":\"acme\"}"
+      "payloadText" : "{\"specVersion\":\"1.0\",\"type\":\"shop:sales:order:cancelled\",\"source\":\"shop:sales\",\"subject\":\"sales.order.ord_2\",\"data\":\"{\\\"orderId\\\":\\\"ord_2\\\",\\\"reason\\\":\\\"duplicate\\\"}\",\"correlationId\":\"corr-5\",\"messageGroup\":\"sales:order:ord_2\",\"clientCode\":\"acme\"}"
     }, {
       "id" : "0PQRSTVWXYZ01",
       "type" : "PUSH",
@@ -202,7 +201,7 @@
       "status" : 0,
       "retry_count" : 0,
       "client_id" : "_platform",
-      "payload_size" : 257,
+      "payload_size" : 223,
       "headers" : null,
       "error_message" : null,
       "created_at" : "2026-10-08T10:15:34.000000Z",
@@ -217,10 +216,9 @@
           "reason" : "sweep"
         },
         "correlationId" : "corr-6",
-        "deduplicationId" : "0ABCDEFGHJKMV",
         "messageGroup" : "sales:order:ord_3"
       },
-      "payloadText" : "{\"specVersion\":\"1.0\",\"type\":\"shop:sales:order:cancelled\",\"source\":\"shop:sales\",\"subject\":\"sales.order.ord_3\",\"data\":\"{\\\"orderId\\\":\\\"ord_3\\\",\\\"reason\\\":\\\"sweep\\\"}\",\"correlationId\":\"corr-6\",\"deduplicationId\":\"0ABCDEFGHJKMV\",\"messageGroup\":\"sales:order:ord_3\"}"
+      "payloadText" : "{\"specVersion\":\"1.0\",\"type\":\"shop:sales:order:cancelled\",\"source\":\"shop:sales\",\"subject\":\"sales.order.ord_3\",\"data\":\"{\\\"orderId\\\":\\\"ord_3\\\",\\\"reason\\\":\\\"sweep\\\"}\",\"correlationId\":\"corr-6\",\"messageGroup\":\"sales:order:ord_3\"}"
     }, {
       "id" : "0PQRSTVWXYZ04",
       "type" : "PUSH",

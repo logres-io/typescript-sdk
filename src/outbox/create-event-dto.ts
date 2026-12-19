@@ -138,6 +138,15 @@ export class CreateEventDto {
 		return new CreateEventDto({ ...this.toParams(), causationId });
 	}
 
+	/**
+	 * Opt in to value deduplication. The event's id already makes a resend the
+	 * same event; set a deduplication id only when the same business fact may
+	 * be produced twice under different ids (a webhook delivered twice, an
+	 * import run again), e.g. `order-shipped:${orderId}`. The platform drops a
+	 * second event with the same deduplication id for the same client and the
+	 * same application (the event type's first segment) stored in the last 7
+	 * days. An empty or blank string means none.
+	 */
 	withDeduplicationId(deduplicationId: string): CreateEventDto {
 		return new CreateEventDto({ ...this.toParams(), deduplicationId });
 	}
@@ -174,11 +183,13 @@ export class CreateEventDto {
 	/**
 	 * Build the event payload for the outbox. Filters out null values.
 	 *
-	 * Without an explicit `deduplicationId`, `rowId` (the outbox row's id) is
-	 * used, so a batch the outbox processor sends again after a lost response
-	 * does not create a second event.
+	 * `deduplicationId` is written only when it was set to a non-blank value.
+	 * Retry safety needs no deduplication id: the outbox processor sends the
+	 * outbox row's id as the event's id, so a batch sent again after a lost
+	 * response is the same event. `rowId` is accepted for the outbox manager's
+	 * call shape and no longer feeds `deduplicationId`.
 	 */
-	toPayload(rowId?: string): Record<string, unknown> {
+	toPayload(_rowId?: string): Record<string, unknown> {
 		return filterNulls({
 			specVersion: "1.0",
 			type: this.type,
@@ -189,7 +200,7 @@ export class CreateEventDto {
 			causationId: this.causationId,
 			deduplicationId:
 				this.deduplicationId === null || this.deduplicationId.trim() === ""
-					? (rowId ?? null)
+					? null
 					: this.deduplicationId,
 			messageGroup: this.messageGroup,
 			// The platform's own context names no client (write-path contract

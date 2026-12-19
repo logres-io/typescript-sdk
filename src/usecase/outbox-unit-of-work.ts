@@ -395,7 +395,6 @@ const toEventDtoFor = <T extends DomainEventType>(
 		.withSubject(event.subject)
 		.withCorrelationId(event.correlationId)
 		.withMessageGroup(event.messageGroup)
-		.withDeduplicationId(`${event.eventType}-${event.eventId}`)
 		.withContextData([
 			{ key: "principalId", value: event.principalId },
 			{ key: "executionId", value: event.executionId },
@@ -407,6 +406,10 @@ const toEventDtoFor = <T extends DomainEventType>(
 
 	if (event.causationId) {
 		dto = dto.withCausationId(event.causationId);
+	}
+	// Value deduplication is opt-in: only a non-blank value is written.
+	if (event.deduplicationId?.trim()) {
+		dto = dto.withDeduplicationId(event.deduplicationId);
 	}
 	// Client linkage (the platform resolves the code → client_id at ingest).
 	if (clientCode) {

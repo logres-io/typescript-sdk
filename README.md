@@ -123,6 +123,38 @@ array (`'{"a":1}'`) arrives as that object; wrap it in an object to send it as
 text. Values JSON cannot represent (`undefined`, functions, symbols, `bigint`,
 `NaN`/`Infinity`, cycles) throw a `TypeError` from `create`.
 
+### Resends and deduplication
+
+An event's id makes a resend the same event for free: the outbox processor
+sends the outbox row's id as the event's id, so a batch it sends again after a
+lost answer creates nothing new. You do not need a deduplication id for that,
+and the SDK sets none (the use-case `OutboxUnitOfWork` included).
+
+Set one only when the same business fact may be produced twice under
+*different* ids: a webhook delivered twice, an import run again, two app
+instances reacting to the same trigger. The platform checks it against events
+of the same client and the same application (the event type's first segment)
+stored in the last 7 days, and drops a second event with the same value
+(answered as success). An empty or blank string means none.
+
+```typescript
+CreateEventDto.create('shop:orders:order:shipped', { orderId })
+  .withDeduplicationId(`order-shipped:${orderId}`);
+```
+
+Through the use-case `OutboxUnitOfWork` (plain or Effect), give the domain
+event a `deduplicationId` property or getter. A non-blank value is written as
+the event's deduplication id; an empty one, or none, writes nothing:
+
+```typescript
+class OrderShipped extends BaseDomainEvent<{ orderId: string }> {
+  // ...constructor as usual
+  get deduplicationId(): string {
+    return `order-shipped:${this.getData().orderId}`;
+  }
+}
+```
+
 Complete reference: run `fcdev --help`, or see the
 [FlowCatalyst repository](https://github.com/flowcatalyst/flowcatalyst).
 

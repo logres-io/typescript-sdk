@@ -40,7 +40,7 @@ describe("CreateEventDto data: any JSON value", () => {
 	});
 	test("data keeps its position after subject (key order)", () => {
 		const keys = Object.keys(CreateEventDto.create(T, 1).withSubject("s").toPayload("r"));
-		assert.deepEqual(keys.slice(0, 5), ["specVersion", "type", "subject", "data", "deduplicationId"]);
+		assert.deepEqual(keys.slice(0, 4), ["specVersion", "type", "subject", "data"]);
 	});
 	test("Date (toJSON) is written as its string value, not double-encoded", () => {
 		assert.equal(dataOf(new Date("2026-01-02T03:04:05.000Z")), "2026-01-02T03:04:05.000Z");

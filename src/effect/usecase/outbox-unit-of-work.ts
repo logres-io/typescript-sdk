@@ -52,7 +52,6 @@ const toEventDto = <E extends DomainEvent>(
 		.withSubject(event.subject)
 		.withCorrelationId(event.correlationId)
 		.withMessageGroup(event.messageGroup)
-		.withDeduplicationId(`${event.eventType}-${event.eventId}`)
 		.withContextData([
 			{ key: "principalId", value: event.principalId },
 			{ key: "executionId", value: event.executionId },
@@ -62,6 +61,10 @@ const toEventDto = <E extends DomainEvent>(
 			},
 		]);
 	if (event.causationId) dto = dto.withCausationId(event.causationId);
+	// Value deduplication is opt-in: only a non-blank value is written.
+	if (event.deduplicationId?.trim()) {
+		dto = dto.withDeduplicationId(event.deduplicationId);
+	}
 	if (clientCode) dto = dto.withClientCode(clientCode);
 	return dto;
 };

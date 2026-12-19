@@ -3,6 +3,30 @@
 Notable changes to `@flowcatalyst/sdk`. Releases are tagged
 `typescript-sdk/vX.Y.Z` in the platform repository.
 
+## Unreleased
+
+### Changed
+- An event no longer carries a `deduplicationId` unless you set one (owner
+  ruling 2026-12-19). `CreateEventDto.toPayload(rowId)` no longer falls back to
+  the outbox row id (the argument is still accepted and ignored), and both
+  `OutboxUnitOfWork`s (plain and Effect) no longer set `${eventType}-${eventId}`.
+  The event's id now makes a resend the same event: the outbox poller sends the
+  row id as the event's id. `withDeduplicationId()` is opt-in value
+  deduplication, for the same business fact produced twice under different ids
+  (e.g. `` `order-shipped:${orderId}` ``); the platform drops a second event with
+  the same value stored in the last 7 days. `withDeduplicationId("")` (or a
+  blank string) means none. Release order: needs a platform and outbox poller
+  from this release; an older poller does not send the row id as the event's
+  id, so a resend through it is not deduplicated.
+
+### Added
+- A domain event can supply its own deduplication id: `DomainEvent` has an
+  optional `deduplicationId` (a property or a getter). Both
+  `OutboxUnitOfWork`s (plain and Effect) write a non-blank value as the event's
+  `deduplicationId`; an empty or blank value, or none, writes nothing. The
+  platform checks it against events of the same client and the same
+  application stored in the last 7 days.
+
 ## 0.35.0
 
 ### Changed
