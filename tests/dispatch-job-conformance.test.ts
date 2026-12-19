@@ -203,14 +203,14 @@ describe("CreateDispatchJobDto.create keeps its original behaviour", () => {
 
 	test("the new members are opt-in on a create job", () => {
 		const p = base()
-			.withId("job_1")
+			.withId("0DJ0000000010")
 			.withKind("TASK")
 			.withClientCode(" acme ")
 			.withSubscriptionId("sub_1")
 			.withServiceAccountId("sa_1")
 			.withDescriptor("d")
 			.toPayload();
-		assert.equal(p.id, "job_1");
+		assert.equal(p.id, "0DJ0000000010");
 		assert.equal(p.kind, "TASK");
 		assert.equal(p.clientCode, "acme");
 		assert.equal(p.subscriptionId, "sub_1");
@@ -237,11 +237,11 @@ describe("CreateDispatchJobDto.of", () => {
 		const driver = new RecordingDriver();
 		const outbox = new OutboxManager(driver, "cli_1");
 		const id = await outbox.createDispatchJob(
-			CreateDispatchJobDto.of("shop:x", "https://a.example.com").withId("mine"),
+			CreateDispatchJobDto.of("shop:x", "https://a.example.com").withId("0DJ0000000011"),
 		);
-		assert.equal(id, "mine");
-		assert.equal(driver.rows[0]!.id, "mine");
-		assert.equal(JSON.parse(driver.rows[0]!.payload).id, "mine");
+		assert.equal(id, "0DJ0000000011");
+		assert.equal(driver.rows[0]!.id, "0DJ0000000011");
+		assert.equal(JSON.parse(driver.rows[0]!.payload).id, "0DJ0000000011");
 		const generated = await outbox.createDispatchJob(CreateDispatchJobDto.of("shop:x", "https://a.example.com"));
 		assert.equal(JSON.parse(driver.rows[1]!.payload).id, generated);
 	});

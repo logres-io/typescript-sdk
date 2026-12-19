@@ -30,6 +30,7 @@
  * their withers). Setting them has no effect.
  */
 import { assertQualifiedCode } from "./qualified-code.js";
+import { fromLong, toLong } from "./tsid.js";
 
 /**
  * Ordering behavior within a message group.
@@ -44,6 +45,18 @@ export type DispatchJobKind = "EVENT" | "TASK";
 
 /** The platform's id shape: `[0-9A-Za-z_-]{1,17}`. */
 const PLATFORM_ID = /^[0-9A-Za-z_-]{1,17}$/;
+
+/** The error for a job id that is not a canonical TSID; the framework's text. */
+const JOB_ID_NOT_TSID =
+	"id must be a TSID (13 upper-case Crockford base-32 characters, as the framework's TSID generator makes them): " +
+	"the platform reads the job's creation time from it and treats a repeated id as the same job";
+
+/** 13 upper-case Crockford base-32 characters, the first at most 7: decodes and encodes back to itself. */
+function canonicalTsid(s: string): boolean {
+	if (s.length !== 13 || s[0]! < "0" || s[0]! > "7") return false;
+	const v = toLong(s);
+	return v !== undefined && fromLong(v) === s;
+}
 const CODE_SHAPE = /^[a-z][a-z0-9-]*:[\s\S]+$/;
 /** The client code of platform-scoped writers; a job written under it carries no `clientCode`. */
 const PLATFORM_CLIENT_CODE = "_platform";
@@ -218,10 +231,11 @@ export class CreateDispatchJobDto {
 	}
 
 	/**
-	 * The job id, `[0-9A-Za-z_-]{1,17}`. In the outbox the row id is the job id;
-	 * when unset the outbox generates a 13-character TSID for both. The id is in
-	 * the payload, so a batch the outbox processor sends again creates a job with
-	 * the same id.
+	 * The job id: a canonical TSID (13 upper-case Crockford base-32 characters,
+	 * as the SDK's TSID generator makes them). In the outbox the row id is the job id;
+	 * when unset the outbox generates a TSID for both. The platform reads the
+	 * job's creation time from it and answers a repeated id with the job it
+	 * already made, so a batch the outbox processor sends again creates nothing.
 	 */
 	withId(id: string): CreateDispatchJobDto {
 		return new CreateDispatchJobDto({ ...this.toParams(), id });
@@ -459,8 +473,8 @@ export class CreateDispatchJobDto {
 				"dispatch job targetUrl must be an absolute http(s) URL with a host and no user info",
 			);
 		}
-		if (this.id !== null && !PLATFORM_ID.test(this.id)) {
-			throw new Error("id must match [0-9A-Za-z_-]{1,17}");
+		if (this.id !== null && !canonicalTsid(this.id)) {
+			throw new Error(JOB_ID_NOT_TSID);
 		}
 		const ids: Array<[string, string | null]> = [
 			["eventId", this.eventId],
@@ -542,6 +556,9 @@ export class CreateDispatchJobDto {
 					this.metadataPairs.map(([key, value]) => ({ key, value: String(value) }))
 				: null;
 		if (this.entry === "create") {
+			if (this.id !== null && !canonicalTsid(this.id)) {
+				throw new Error(JOB_ID_NOT_TSID);
+			}
 			// The original member set and order, unchanged; the members added since are
 			// appended and absent unless set.
 			return filterNulls({
