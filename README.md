@@ -134,7 +134,7 @@ Set one only when the same business fact may be produced twice under
 *different* ids: a webhook delivered twice, an import run again, two app
 instances reacting to the same trigger. The platform checks it against events
 of the same client and the same application (the event type's first segment)
-stored in the last 7 days, and drops a second event with the same value
+stored in the last 24 hours by default (`LOGRES_EVENT_DEDUPLICATION_WINDOW`), and drops a second event with the same value
 (answered as success). An empty or blank string means none.
 
 ```typescript

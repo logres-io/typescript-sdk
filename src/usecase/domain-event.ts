@@ -33,7 +33,7 @@ export interface DomainEvent {
 	 * webhook delivered twice, an import run again), e.g.
 	 * `order-shipped:${orderId}`: the platform drops a second event with the
 	 * same deduplication id for the same client and the same application (the
-	 * event type's first segment) stored in the last 7 days. Left out, empty
+	 * event type's first segment) stored in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW). Left out, empty
 	 * or blank means none. A plain property or a getter both work.
 	 */
 	readonly deduplicationId?: string;

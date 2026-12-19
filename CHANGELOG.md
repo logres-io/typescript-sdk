@@ -14,7 +14,7 @@ Notable changes to `@flowcatalyst/sdk`. Releases are tagged
   row id as the event's id. `withDeduplicationId()` is opt-in value
   deduplication, for the same business fact produced twice under different ids
   (e.g. `` `order-shipped:${orderId}` ``); the platform drops a second event with
-  the same value stored in the last 7 days. `withDeduplicationId("")` (or a
+  the same value stored in the last 24 hours by default (`LOGRES_EVENT_DEDUPLICATION_WINDOW`). `withDeduplicationId("")` (or a
   blank string) means none. Release order: needs a platform and outbox poller
   from this release; an older poller does not send the row id as the event's
   id, so a resend through it is not deduplicated.
@@ -25,7 +25,7 @@ Notable changes to `@flowcatalyst/sdk`. Releases are tagged
   `OutboxUnitOfWork`s (plain and Effect) write a non-blank value as the event's
   `deduplicationId`; an empty or blank value, or none, writes nothing. The
   platform checks it against events of the same client and the same
-  application stored in the last 7 days.
+  application stored in the last 24 hours by default (`LOGRES_EVENT_DEDUPLICATION_WINDOW`).
 
 ## 0.35.0
 

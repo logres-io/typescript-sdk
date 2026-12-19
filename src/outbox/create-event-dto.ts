@@ -144,8 +144,8 @@ export class CreateEventDto {
 	 * be produced twice under different ids (a webhook delivered twice, an
 	 * import run again), e.g. `order-shipped:${orderId}`. The platform drops a
 	 * second event with the same deduplication id for the same client and the
-	 * same application (the event type's first segment) stored in the last 7
-	 * days. An empty or blank string means none.
+	 * same application (the event type's first segment) stored in the last 24 hours by default
+	 * (LOGRES_EVENT_DEDUPLICATION_WINDOW). An empty or blank string means none.
 	 */
 	withDeduplicationId(deduplicationId: string): CreateEventDto {
 		return new CreateEventDto({ ...this.toParams(), deduplicationId });
