@@ -2093,6 +2093,12 @@
             "type": "string"
           },
           "credential": {},
+          "oauthClientId": {
+            "type": "string"
+          },
+          "redirectUri": {
+            "type": "string"
+          },
           "stateId": {
             "type": "string"
           }
@@ -2126,16 +2132,18 @@
           },
           "data": {},
           "deduplicationId": {
+            "description": "Optional value deduplication: an item whose deduplicationId is already stored on an event of the same client and application (the event type's first segment) in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW) is not stored again. Empty, or equal to the id (or to {type}-{id}), means none: the id is enough.",
             "type": "string"
           },
           "id": {
+            "description": "The event's id. A TSID id also gives the event its createdAt, so an item sent again with the same id is the same event and is not stored twice. Absent: minted by the platform.",
             "type": "string"
           },
           "messageGroup": {
             "type": "string"
           },
           "source": {
-            "description": "Event source. When absent or blank, the type's {application}:{subdomain} (its first two segments)",
+            "description": "Event source: who produced the event. When absent or blank, stored as unknown",
             "type": "string"
           },
           "specVersion": {
@@ -2145,7 +2153,7 @@
             "type": "string"
           },
           "time": {
-            "description": "When the event occurred, RFC 3339 (e.g. 2026-11-09T10:15:02.481Z). Optional; absent means the ingest time. At most 5 minutes ahead of the platform's clock. createdAt is always the ingest time.",
+            "description": "When the event occurred, RFC 3339 (e.g. 2026-11-09T10:15:02.481Z). Optional; absent means the ingest time. At most 5 minutes ahead of the platform's clock. It does not set createdAt, which is the id's time for a TSID id and the ingest time otherwise.",
             "type": "string"
           },
           "type": {
@@ -3942,11 +3950,15 @@
             "description": "Event payload data"
           },
           "deduplicationId": {
-            "description": "Deduplication ID for exactly-once delivery",
+            "description": "Optional value deduplication: an event whose deduplicationId is already stored on an event of the same client and application (the event type's first segment) in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW) is not stored again; the response is then that event, with isDuplicate true. Empty means none. Set it only when the same business fact may be produced under different event ids.",
             "type": "string"
           },
           "eventType": {
             "description": "Event type code (e.g., \"orders:fulfillment:shipment:shipped\")",
+            "type": "string"
+          },
+          "id": {
+            "description": "The event's id. A TSID id also gives the event its createdAt, so a request sent again with the same id is the same event: it is not stored twice and is answered with isDuplicate true. Absent: minted by the platform.",
             "type": "string"
           },
           "messageGroup": {
@@ -3954,7 +3966,7 @@
             "type": "string"
           },
           "source": {
-            "description": "Event source URI. When absent or blank, the type's {application}:{subdomain} (its first two segments)",
+            "description": "Event source URI: who produced the event. When absent or blank, stored as unknown",
             "type": "string"
           },
           "subject": {
@@ -3989,7 +4001,7 @@
             "$ref": "#/components/schemas/CreatedEvent"
           },
           "isDuplicate": {
-            "description": "True if this was a deduplicated request (event already existed)",
+            "description": "True when nothing was stored: the same event (its id) was already stored, or an event with its deduplicationId, which is the event answered",
             "type": "boolean"
           }
         },
@@ -4438,9 +4450,17 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "description": "Create a user on first SSO sign-in when the person has no account. Default false: users must be created or invited first.",
+            "type": "boolean"
+          },
           "emailDomain": {
             "description": "DNS-like email domain (e.g. example.com)",
             "type": "string"
+          },
+          "forceIdpLogin": {
+            "description": "Send OIDC prompt=login so the identity provider asks for credentials even when it already has a session. Default false.",
+            "type": "boolean"
           },
           "grantedClientIds": {
             "items": {
@@ -4450,6 +4470,10 @@
           },
           "identityProviderId": {
             "type": "string"
+          },
+          "matchRequestedEmail": {
+            "description": "Refuse an SSO login when the identity provider returns a user other than the requested email (typed, or an app's login_hint). Default true.",
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -11215,11 +11239,20 @@
           "identifier": {
             "type": "string"
           },
+          "idpClaims": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "ipAddress": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "oauthClientId": {
+            "type": "string"
           },
           "outcome": {
             "type": "string"
@@ -11229,6 +11262,12 @@
               "string",
               "null"
             ]
+          },
+          "redirectUri": {
+            "type": "string"
+          },
+          "requestedIdentifier": {
+            "type": "string"
           },
           "userAgent": {
             "type": [
@@ -12090,12 +12129,18 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
           },
           "emailDomain": {
             "type": "string"
+          },
+          "forceIdpLogin": {
+            "type": "boolean"
           },
           "grantedClientIds": {
             "items": {
@@ -12111,6 +12156,9 @@
           },
           "identityProviderName": {
             "type": "string"
+          },
+          "matchRequestedEmail": {
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -12147,6 +12195,9 @@
           "allowed2faMethods",
           "rememberDeviceEnabled",
           "rememberDeviceDays",
+          "matchRequestedEmail",
+          "forceIdpLogin",
+          "autoCreateUsers",
           "createdAt",
           "updatedAt"
         ],
@@ -13754,6 +13805,9 @@
           "serviceAccountId": {
             "type": "string"
           },
+          "sharedAccount": {
+            "type": "boolean"
+          },
           "synthetic": {
             "type": "boolean"
           },
@@ -13780,6 +13834,7 @@
           "roles",
           "isAnchorUser",
           "synthetic",
+          "sharedAccount",
           "grantedClientIds",
           "createdAt",
           "updatedAt",
@@ -15400,7 +15455,7 @@
             "type": "string"
           },
           "messageGroup": {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "type": "string"
           },
           "since": {
@@ -15576,7 +15631,7 @@
             "type": "integer"
           },
           "messageGroup": {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "type": "string"
           },
           "redriveCompleted": {
@@ -20584,11 +20639,23 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "description": "Create a user on first SSO sign-in when the person has no account. Absent leaves it unchanged.",
+            "type": "boolean"
+          },
+          "forceIdpLogin": {
+            "description": "Send OIDC prompt=login to the identity provider. Absent leaves it unchanged.",
+            "type": "boolean"
+          },
           "grantedClientIds": {
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "matchRequestedEmail": {
+            "description": "Refuse an SSO login when the identity provider returns a user other than the requested email. Absent leaves it unchanged.",
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -20734,6 +20801,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "sharedAccount": {
+            "description": "A user several people sign in as. Every SSO sign-in to it asks the identity provider for fresh credentials (prompt=login). Absent leaves it unchanged.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -28149,12 +28220,12 @@
             }
           },
           {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+              "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
               "type": "string"
             }
           },
@@ -28595,12 +28666,12 @@
             }
           },
           {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+              "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
               "type": "string"
             }
           },
@@ -28900,12 +28971,12 @@
             }
           },
           {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "explode": false,
             "in": "query",
             "name": "messageGroup",
             "schema": {
-              "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+              "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
               "type": "string"
             }
           },
@@ -37741,6 +37812,14 @@
             "explode": false,
             "in": "query",
             "name": "principalId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "oauthClientId",
             "schema": {
               "type": "string"
             }

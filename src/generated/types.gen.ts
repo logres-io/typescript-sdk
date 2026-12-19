@@ -769,6 +769,8 @@ export type AuthenticateCompleteRequest = {
      */
     readonly $schema?: string;
     credential: unknown;
+    oauthClientId?: string;
+    redirectUri?: string;
     stateId: string;
     [key: string]: unknown | string | undefined;
 };
@@ -780,17 +782,23 @@ export type BatchEventItem = {
     contextData?: Array<ContextEntryDto>;
     correlationId?: string;
     data?: unknown;
+    /**
+     * Optional value deduplication: an item whose deduplicationId is already stored on an event of the same client and application (the event type's first segment) in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW) is not stored again. Empty, or equal to the id (or to {type}-{id}), means none: the id is enough.
+     */
     deduplicationId?: string;
+    /**
+     * The event's id. A TSID id also gives the event its createdAt, so an item sent again with the same id is the same event and is not stored twice. Absent: minted by the platform.
+     */
     id?: string;
     messageGroup?: string;
     /**
-     * Event source. When absent or blank, the type's {application}:{subdomain} (its first two segments)
+     * Event source: who produced the event. When absent or blank, stored as unknown
      */
     source?: string;
     specVersion?: string;
     subject?: string;
     /**
-     * When the event occurred, RFC 3339 (e.g. 2026-11-09T10:15:02.481Z). Optional; absent means the ingest time. At most 5 minutes ahead of the platform's clock. createdAt is always the ingest time.
+     * When the event occurred, RFC 3339 (e.g. 2026-11-09T10:15:02.481Z). Optional; absent means the ingest time. At most 5 minutes ahead of the platform's clock. It does not set createdAt, which is the id's time for a TSID id and the ingest time otherwise.
      */
     time?: string;
     type?: string;
@@ -1494,7 +1502,7 @@ export type CreateEventRequest = {
      */
     data: unknown;
     /**
-     * Deduplication ID for exactly-once delivery
+     * Optional value deduplication: an event whose deduplicationId is already stored on an event of the same client and application (the event type's first segment) in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW) is not stored again; the response is then that event, with isDuplicate true. Empty means none. Set it only when the same business fact may be produced under different event ids.
      */
     deduplicationId?: string;
     /**
@@ -1502,11 +1510,15 @@ export type CreateEventRequest = {
      */
     eventType: string;
     /**
+     * The event's id. A TSID id also gives the event its createdAt, so a request sent again with the same id is the same event: it is not stored twice and is answered with isDuplicate true. Absent: minted by the platform.
+     */
+    id?: string;
+    /**
      * Message group for FIFO ordering
      */
     messageGroup?: string;
     /**
-     * Event source URI. When absent or blank, the type's {application}:{subdomain} (its first two segments)
+     * Event source URI: who produced the event. When absent or blank, stored as unknown
      */
     source?: string;
     /**
@@ -1527,7 +1539,7 @@ export type CreateEventResponse = {
     dispatchJobCount: number;
     event: CreatedEvent;
     /**
-     * True if this was a deduplicated request (event already existed)
+     * True when nothing was stored: the same event (its id) was already stored, or an event with its deduplicationId, which is the event answered
      */
     isDuplicate: boolean;
 };
@@ -1768,11 +1780,23 @@ export type CreateMappingRequest = {
      */
     allowed2faMethods?: Array<string>;
     /**
+     * Create a user on first SSO sign-in when the person has no account. Default false: users must be created or invited first.
+     */
+    autoCreateUsers?: boolean;
+    /**
      * DNS-like email domain (e.g. example.com)
      */
     emailDomain: string;
+    /**
+     * Send OIDC prompt=login so the identity provider asks for credentials even when it already has a session. Default false.
+     */
+    forceIdpLogin?: boolean;
     grantedClientIds?: Array<string>;
     identityProviderId: string;
+    /**
+     * Refuse an SSO login when the identity provider returns a user other than the requested email (typed, or an app's login_hint). Default true.
+     */
+    matchRequestedEmail?: boolean;
     primaryClientId?: string;
     rememberDeviceDays?: number;
     rememberDeviceEnabled?: boolean;
@@ -1782,7 +1806,7 @@ export type CreateMappingRequest = {
      * Scope of mapping (ANCHOR, PARTNER, CLIENT)
      */
     scopeType: string;
-    [key: string]: unknown | string | Array<string> | Array<string> | Array<string> | number | boolean | undefined;
+    [key: string]: unknown | string | Array<string> | Array<string> | boolean | Array<string> | number | undefined;
 };
 
 export type CreateOAuthClientRequest = {
@@ -4316,9 +4340,15 @@ export type LoginAttemptResponse = {
     failureReason: string | null;
     id: string;
     identifier: string;
+    idpClaims?: {
+        [key: string]: string;
+    };
     ipAddress: string | null;
+    oauthClientId?: string;
     outcome: string;
     principalId: string | null;
+    redirectUri?: string;
+    requestedIdentifier?: string;
     userAgent: string | null;
 };
 
@@ -4629,12 +4659,15 @@ export type MappingResponse = {
     readonly $schema?: string;
     additionalClientIds: Array<string>;
     allowed2faMethods: Array<string>;
+    autoCreateUsers: boolean;
     createdAt: string;
     emailDomain: string;
+    forceIdpLogin: boolean;
     grantedClientIds: Array<string>;
     id: string;
     identityProviderId: string;
     identityProviderName?: string;
+    matchRequestedEmail: boolean;
     primaryClientId?: string;
     rememberDeviceDays: number;
     rememberDeviceEnabled: boolean;
@@ -5187,6 +5220,7 @@ export type PrincipalResponse = {
     roles: Array<string>;
     scope: string;
     serviceAccountId?: string;
+    sharedAccount: boolean;
     synthetic: boolean;
     twoFactorMethods?: Array<string>;
     type: string;
@@ -5916,7 +5950,7 @@ export type RequeueByFilterPreviewRequest = {
      */
     eventTypes?: string;
     /**
-     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+     * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
      */
     messageGroup?: string;
     /**
@@ -6046,7 +6080,7 @@ export type RequeueByFilterRequest = {
      */
     limit?: number;
     /**
-     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+     * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
      */
     messageGroup?: string;
     /**
@@ -8121,13 +8155,25 @@ export type UpdateMappingRequest = {
     readonly $schema?: string;
     additionalClientIds?: Array<string>;
     allowed2faMethods?: Array<string>;
+    /**
+     * Create a user on first SSO sign-in when the person has no account. Absent leaves it unchanged.
+     */
+    autoCreateUsers?: boolean;
+    /**
+     * Send OIDC prompt=login to the identity provider. Absent leaves it unchanged.
+     */
+    forceIdpLogin?: boolean;
     grantedClientIds?: Array<string>;
+    /**
+     * Refuse an SSO login when the identity provider returns a user other than the requested email. Absent leaves it unchanged.
+     */
+    matchRequestedEmail?: boolean;
     primaryClientId?: string;
     rememberDeviceDays?: number;
     rememberDeviceEnabled?: boolean;
     require2fa?: boolean;
     requiredOidcTenantId?: string;
-    [key: string]: unknown | string | Array<string> | Array<string> | Array<string> | number | boolean | undefined;
+    [key: string]: unknown | string | Array<string> | Array<string> | boolean | Array<string> | number | undefined;
 };
 
 export type UpdateOAuthClientRequest = {
@@ -8180,6 +8226,10 @@ export type UpdatePrincipalRequest = {
      */
     email?: string;
     name?: string;
+    /**
+     * A user several people sign in as. Every SSO sign-in to it asks the identity provider for fresh credentials (prompt=login). Absent leaves it unchanged.
+     */
+    sharedAccount?: boolean;
     [key: string]: unknown | string | boolean | undefined;
 };
 
@@ -8900,8 +8950,10 @@ export type AuthenticateBeginResponseWritable = {
 
 export type AuthenticateCompleteRequestWritable = {
     credential: unknown;
+    oauthClientId?: string;
+    redirectUri?: string;
     stateId: string;
-    [key: string]: unknown | string;
+    [key: string]: unknown | string | undefined;
 };
 
 export type BatchRequestWritable = {
@@ -9362,7 +9414,7 @@ export type CreateEventRequestWritable = {
      */
     data: unknown;
     /**
-     * Deduplication ID for exactly-once delivery
+     * Optional value deduplication: an event whose deduplicationId is already stored on an event of the same client and application (the event type's first segment) in the last 24 hours by default (LOGRES_EVENT_DEDUPLICATION_WINDOW) is not stored again; the response is then that event, with isDuplicate true. Empty means none. Set it only when the same business fact may be produced under different event ids.
      */
     deduplicationId?: string;
     /**
@@ -9370,11 +9422,15 @@ export type CreateEventRequestWritable = {
      */
     eventType: string;
     /**
+     * The event's id. A TSID id also gives the event its createdAt, so a request sent again with the same id is the same event: it is not stored twice and is answered with isDuplicate true. Absent: minted by the platform.
+     */
+    id?: string;
+    /**
      * Message group for FIFO ordering
      */
     messageGroup?: string;
     /**
-     * Event source URI. When absent or blank, the type's {application}:{subdomain} (its first two segments)
+     * Event source URI: who produced the event. When absent or blank, stored as unknown
      */
     source?: string;
     /**
@@ -9391,7 +9447,7 @@ export type CreateEventResponseWritable = {
     dispatchJobCount: number;
     event: CreatedEvent;
     /**
-     * True if this was a deduplicated request (event already existed)
+     * True when nothing was stored: the same event (its id) was already stored, or an event with its deduplicationId, which is the event answered
      */
     isDuplicate: boolean;
 };
@@ -9588,11 +9644,23 @@ export type CreateMappingRequestWritable = {
      */
     allowed2faMethods?: Array<string>;
     /**
+     * Create a user on first SSO sign-in when the person has no account. Default false: users must be created or invited first.
+     */
+    autoCreateUsers?: boolean;
+    /**
      * DNS-like email domain (e.g. example.com)
      */
     emailDomain: string;
+    /**
+     * Send OIDC prompt=login so the identity provider asks for credentials even when it already has a session. Default false.
+     */
+    forceIdpLogin?: boolean;
     grantedClientIds?: Array<string>;
     identityProviderId: string;
+    /**
+     * Refuse an SSO login when the identity provider returns a user other than the requested email (typed, or an app's login_hint). Default true.
+     */
+    matchRequestedEmail?: boolean;
     primaryClientId?: string;
     rememberDeviceDays?: number;
     rememberDeviceEnabled?: boolean;
@@ -9602,7 +9670,7 @@ export type CreateMappingRequestWritable = {
      * Scope of mapping (ANCHOR, PARTNER, CLIENT)
      */
     scopeType: string;
-    [key: string]: unknown | Array<string> | Array<string> | string | Array<string> | number | boolean | undefined;
+    [key: string]: unknown | Array<string> | Array<string> | boolean | string | Array<string> | number | undefined;
 };
 
 export type CreateOAuthClientRequestWritable = {
@@ -11057,12 +11125,15 @@ export type MappingListResponseWritable = {
 export type MappingResponseWritable = {
     additionalClientIds: Array<string>;
     allowed2faMethods: Array<string>;
+    autoCreateUsers: boolean;
     createdAt: string;
     emailDomain: string;
+    forceIdpLogin: boolean;
     grantedClientIds: Array<string>;
     id: string;
     identityProviderId: string;
     identityProviderName?: string;
+    matchRequestedEmail: boolean;
     primaryClientId?: string;
     rememberDeviceDays: number;
     rememberDeviceEnabled: boolean;
@@ -11412,6 +11483,7 @@ export type PrincipalResponseWritable = {
     roles: Array<string>;
     scope: string;
     serviceAccountId?: string;
+    sharedAccount: boolean;
     synthetic: boolean;
     twoFactorMethods?: Array<string>;
     type: string;
@@ -11904,7 +11976,7 @@ export type RequeueByFilterPreviewRequestWritable = {
      */
     eventTypes?: string;
     /**
-     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+     * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
      */
     messageGroup?: string;
     /**
@@ -12026,7 +12098,7 @@ export type RequeueByFilterRequestWritable = {
      */
     limit?: number;
     /**
-     * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+     * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
      */
     messageGroup?: string;
     /**
@@ -13084,13 +13156,25 @@ export type UpdateIngestionRequestWritable = {
 export type UpdateMappingRequestWritable = {
     additionalClientIds?: Array<string>;
     allowed2faMethods?: Array<string>;
+    /**
+     * Create a user on first SSO sign-in when the person has no account. Absent leaves it unchanged.
+     */
+    autoCreateUsers?: boolean;
+    /**
+     * Send OIDC prompt=login to the identity provider. Absent leaves it unchanged.
+     */
+    forceIdpLogin?: boolean;
     grantedClientIds?: Array<string>;
+    /**
+     * Refuse an SSO login when the identity provider returns a user other than the requested email. Absent leaves it unchanged.
+     */
+    matchRequestedEmail?: boolean;
     primaryClientId?: string;
     rememberDeviceDays?: number;
     rememberDeviceEnabled?: boolean;
     require2fa?: boolean;
     requiredOidcTenantId?: string;
-    [key: string]: unknown | Array<string> | Array<string> | Array<string> | string | number | boolean | undefined;
+    [key: string]: unknown | Array<string> | Array<string> | boolean | Array<string> | string | number | undefined;
 };
 
 export type UpdateOAuthClientRequestWritable = {
@@ -13131,6 +13215,10 @@ export type UpdatePrincipalRequestWritable = {
      */
     email?: string;
     name?: string;
+    /**
+     * A user several people sign in as. Every SSO sign-in to it asks the identity provider for fresh credentials (prompt=login). Absent leaves it unchanged.
+     */
+    sharedAccount?: boolean;
     [key: string]: unknown | boolean | string | undefined;
 };
 
@@ -17211,7 +17299,7 @@ export type ListDispatchJobsData = {
          */
         until?: string;
         /**
-         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+         * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
          */
         messageGroup?: string;
         /**
@@ -17408,7 +17496,7 @@ export type ListDispatchJobsRawData = {
          */
         until?: string;
         /**
-         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+         * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
          */
         messageGroup?: string;
         /**
@@ -17517,7 +17605,7 @@ export type ListDispatchJobsRawAliasData = {
          */
         until?: string;
         /**
-         * Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (<subscriptionId>:<group>).
+         * Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (<group>:<subscriptionId>) across subscriptions.
          */
         messageGroup?: string;
         /**
@@ -22608,6 +22696,7 @@ export type ListLoginAttemptsData = {
         outcome?: string;
         identifier?: string;
         principalId?: string;
+        oauthClientId?: string;
         dateFrom?: string;
         dateTo?: string;
         after?: string;

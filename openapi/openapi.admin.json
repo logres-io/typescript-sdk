@@ -3361,9 +3361,17 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "description": "Create a user on first SSO sign-in when the person has no account. Default false: users must be created or invited first.",
+            "type": "boolean"
+          },
           "emailDomain": {
             "description": "DNS-like email domain (e.g. example.com)",
             "type": "string"
+          },
+          "forceIdpLogin": {
+            "description": "Send OIDC prompt=login so the identity provider asks for credentials even when it already has a session. Default false.",
+            "type": "boolean"
           },
           "grantedClientIds": {
             "items": {
@@ -3373,6 +3381,10 @@
           },
           "identityProviderId": {
             "type": "string"
+          },
+          "matchRequestedEmail": {
+            "description": "Refuse an SSO login when the identity provider returns a user other than the requested email (typed, or an app's login_hint). Default true.",
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -8740,11 +8752,20 @@
           "identifier": {
             "type": "string"
           },
+          "idpClaims": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "ipAddress": {
             "type": [
               "string",
               "null"
             ]
+          },
+          "oauthClientId": {
+            "type": "string"
           },
           "outcome": {
             "type": "string"
@@ -8754,6 +8775,12 @@
               "string",
               "null"
             ]
+          },
+          "redirectUri": {
+            "type": "string"
+          },
+          "requestedIdentifier": {
+            "type": "string"
           },
           "userAgent": {
             "type": [
@@ -9447,12 +9474,18 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
           },
           "emailDomain": {
             "type": "string"
+          },
+          "forceIdpLogin": {
+            "type": "boolean"
           },
           "grantedClientIds": {
             "items": {
@@ -9468,6 +9501,9 @@
           },
           "identityProviderName": {
             "type": "string"
+          },
+          "matchRequestedEmail": {
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -9504,6 +9540,9 @@
           "allowed2faMethods",
           "rememberDeviceEnabled",
           "rememberDeviceDays",
+          "matchRequestedEmail",
+          "forceIdpLogin",
+          "autoCreateUsers",
           "createdAt",
           "updatedAt"
         ],
@@ -10845,6 +10884,9 @@
           "serviceAccountId": {
             "type": "string"
           },
+          "sharedAccount": {
+            "type": "boolean"
+          },
           "synthetic": {
             "type": "boolean"
           },
@@ -10871,6 +10913,7 @@
           "roles",
           "isAnchorUser",
           "synthetic",
+          "sharedAccount",
           "grantedClientIds",
           "createdAt",
           "updatedAt",
@@ -12000,7 +12043,7 @@
             "type": "string"
           },
           "messageGroup": {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "type": "string"
           },
           "since": {
@@ -12176,7 +12219,7 @@
             "type": "integer"
           },
           "messageGroup": {
-            "description": "Message group, exact; a trailing * makes it a prefix. When combined with a subscription or connection filter, a bare event group also matches its subscription-prefixed fan-out form (\u003csubscriptionId\u003e:\u003cgroup\u003e).",
+            "description": "Message group, exact; a trailing * makes it a prefix. A bare exact event group also matches its per-subscription fan-out form (\u003cgroup\u003e:\u003csubscriptionId\u003e) across subscriptions.",
             "type": "string"
           },
           "redriveCompleted": {
@@ -14651,11 +14694,23 @@
             },
             "type": "array"
           },
+          "autoCreateUsers": {
+            "description": "Create a user on first SSO sign-in when the person has no account. Absent leaves it unchanged.",
+            "type": "boolean"
+          },
+          "forceIdpLogin": {
+            "description": "Send OIDC prompt=login to the identity provider. Absent leaves it unchanged.",
+            "type": "boolean"
+          },
           "grantedClientIds": {
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "matchRequestedEmail": {
+            "description": "Refuse an SSO login when the identity provider returns a user other than the requested email. Absent leaves it unchanged.",
+            "type": "boolean"
           },
           "primaryClientId": {
             "type": "string"
@@ -26395,6 +26450,14 @@
             "explode": false,
             "in": "query",
             "name": "principalId",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "oauthClientId",
             "schema": {
               "type": "string"
             }
