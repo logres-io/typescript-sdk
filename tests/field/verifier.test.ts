@@ -147,6 +147,18 @@ describe("FieldTokenVerifier (generated tokens)", async () => {
 		assert.equal(p.test, false);
 	});
 
+	it("accepts both field token types and no other", async () => {
+		for (const typ of ["fc-field+jwt", "logres-field+jwt"]) {
+			const token = await mintToken(platform, device, {}, { typ });
+			const proof = await mintProof(device, token, "POST", URL_);
+			const p = await mk().verify(`DPoP ${token}`, proof, "POST", URL_);
+			assert.equal(p.workerId, "fwu_1", typ);
+		}
+		const token = await mintToken(platform, device, {}, { typ: "other-field+jwt" });
+		const proof = await mintProof(device, token, "POST", URL_);
+		assert.equal(await reasonOf(mk().verify(`DPoP ${token}`, proof, "POST", URL_)), FieldReason.WrongTyp);
+	});
+
 	it("exposes act as actor and test", async () => {
 		const token = await mintToken(platform, device, {
 			act: { sub: "prn_1", typ: "principal", name: "Admin" },

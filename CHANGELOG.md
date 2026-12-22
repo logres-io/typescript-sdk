@@ -5,6 +5,9 @@ Notable changes to `@flowcatalyst/sdk`. Releases are tagged
 
 ## Unreleased
 
+### Fixed
+- `FieldTokenVerifier` also accepts field access tokens with `typ` `logres-field+jwt` (as well as `fc-field+jwt`); every other check is unchanged.
+
 ### Changed
 - An event no longer carries a `deduplicationId` unless you set one (owner
   ruling 2026-12-19). `CreateEventDto.toPayload(rowId)` no longer falls back to

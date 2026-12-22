@@ -3,7 +3,7 @@
  *
  * A field worker signs in from an enrolled device with a PIN at the
  * platform's `/field/*`; the platform issues a short RS256 access token
- * (JOSE `typ: fc-field+jwt`, `token_use: "field"`, `aud` = app code) bound to
+ * (JOSE `typ: fc-field+jwt` or `logres-field+jwt`, `token_use: "field"`, `aud` = app code) bound to
  * the device key (`cnf.jkt`). The app backend verifies, per request, the token
  * AND a DPoP proof (ES256 JWS) signed by the same device key:
  *
@@ -162,7 +162,7 @@ export interface FieldPrincipal {
 	linkedPrincipalId: string;
 }
 
-const FIELD_TYP = "fc-field+jwt";
+const FIELD_TYPS = ["fc-field+jwt", "logres-field+jwt"];
 
 export class FieldTokenVerifier {
 	private readonly cfg: Required<
@@ -264,7 +264,7 @@ export class FieldTokenVerifier {
 		if (token.split(".").length !== 3) {
 			throw new FieldError(FieldReason.Malformed, "not a compact JWS");
 		}
-		if (header.typ !== FIELD_TYP) {
+		if (!FIELD_TYPS.includes(header.typ ?? "")) {
 			throw new FieldError(FieldReason.WrongTyp, `typ is ${header.typ ?? ""}`);
 		}
 		// RS256 only; refuse HS256, none, ES256, ... before touching the keys.

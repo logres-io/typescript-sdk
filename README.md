@@ -838,7 +838,7 @@ testing with `TestUnitOfWork`.
 
 Field workers (drivers, pickers, yard staff) sign in on an enrolled device with
 a PIN at the platform's `/field/*`. The platform issues a short RS256 field
-access token (`typ: fc-field+jwt`, `token_use: "field"`, `aud` = your app code)
+access token (`typ: fc-field+jwt` or `logres-field+jwt`, `token_use: "field"`, `aud` = your app code)
 bound to the device key, presented to your backend as
 `Authorization: DPoP <token>` plus a `DPoP: <proof>` header (ES256 JWS). PINs
 never reach your backend; the SDK only verifies.
